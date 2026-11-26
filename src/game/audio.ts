@@ -26,12 +26,22 @@ export const sfx = {
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, "triangle", 0.18, i * 0.12)),
 };
 let sizzle: { s: AudioBufferSourceNode; g: GainNode } | null = null;
-export function startSizzle(kind: "fry" | "boil" | "bake" | "deep") {
+export function startSizzle(kind: "fry" | "boil" | "bake" | "deep" | "pour") {
   if (muted || sizzle) return; const a = ac(); const len = a.sampleRate * 2;
   const b = a.createBuffer(1, len, a.sampleRate); const d = b.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < (kind === "boil" ? 0.02 : 0.3) ? 1 : 0.15);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < (kind === "boil" ? 0.02 : kind === "pour" ? 0.6 : 0.3) ? 1 : 0.15);
   const s = a.createBufferSource(); s.buffer = b; s.loop = true; const f = a.createBiquadFilter();
-  f.type = kind === "boil" || kind === "bake" ? "lowpass" : "highpass"; f.frequency.value = kind === "boil" ? 600 : kind === "bake" ? 300 : 3000;
+  f.type = kind === "boil" || kind === "bake" || kind === "pour" ? "lowpass" : "highpass"; f.frequency.value = kind === "pour" ? 1200 : kind === "boil" ? 600 : kind === "bake" ? 300 : 3000;
   const g = a.createGain(); g.gain.value = kind === "deep" ? 0.25 : 0.15; s.connect(f).connect(g).connect(a.destination); s.start(); sizzle = { s, g };
 }
 export function stopSizzle() { if (sizzle) { try { sizzle.s.stop(); } catch { /* noop */ } sizzle = null; } }
+export const sfx2 = {
+  slice: () => { noise(0.15, 4000, 0.35); tone(220, 0.06, "square", 0.08, 0.05); },
+  thud: () => { tone(110, 0.15, "sine", 0.35); noise(0.06, 400, 0.2); },
+  shake: () => noise(0.07, 6000, 0.12),
+  flip: () => { tone(400, 0.08, "triangle", 0.15); tone(700, 0.1, "triangle", 0.12, 0.06); },
+  ding: () => { tone(1320, 0.6, "sine", 0.2); tone(1760, 0.6, "sine", 0.12, 0.05); },
+  click: () => tone(1200, 0.03, "square", 0.06),
+  splat: () => { noise(0.1, 700, 0.25); tone(160, 0.1, "sine", 0.15); },
+  wrong: () => tone(200, 0.15, "sawtooth", 0.08),
+};

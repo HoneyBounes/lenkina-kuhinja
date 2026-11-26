@@ -1,89 +1,153 @@
-export type Vessel = "board" | "pot" | "pan" | "bowl" | "tray" | "plate" | "fryer" | "sink" | "oven" | "grill";
+// Food colors reference CSS tokens in styles.css (--f-*).
+const c = (n: string) => `var(--f-${n})`;
+export type Layer = { name: string; color: string; h: number; shape: "bunTop" | "bunBottom" | "flat" | "patty" | "leaf" | "slice" | "sauce" };
 export type Step =
-  | { kind: "tap"; vessel: Vessel; text: string; item: string; taps: number; piece: string; tool?: string }
-  | { kind: "drag"; vessel: Vessel; text: string; items: string[]; base?: string }
-  | { kind: "rub"; vessel: Vessel; text: string; contents: string[]; amount: number; tool: string }
-  | { kind: "hold"; vessel: Vessel; text: string; item: string; done: string; heat: "fry" | "boil" | "bake" | "deep" };
+  | { kind: "wash"; text: string; items: string[] }
+  | { kind: "cut"; text: string; items: string[]; cuts: number; dough?: string }
+  | { kind: "stir"; text: string; vessel: "bowl" | "pan" | "pot"; items: string[]; from: string; to: string; rounds: number; tool?: string }
+  | { kind: "pour"; text: string; source: string; liquid: string; vessel: "bowl" | "pan" | "pot" }
+  | { kind: "roll"; text: string; dough: string; shape: "circle" | "rect" }
+  | { kind: "knead"; text: string; dough: string; presses: number }
+  | { kind: "season"; text: string; shaker: string; grain: string; base: string[]; count: number }
+  | { kind: "add"; text: string; vessel: "bowl" | "pan" | "pot"; items: string[]; fill?: string }
+  | { kind: "fry"; text: string; vessel: "pan" | "fryer" | "grill" | "pot"; item: string; count: number; flip: boolean }
+  | { kind: "bake"; text: string; items: string[]; rise?: boolean }
+  | { kind: "assemble"; text: string; layers: Layer[] }
+  | { kind: "cutter"; text: string; dough: string; shapes: string[]; count: number }
+  | { kind: "spread"; text: string; base: string; sauce: string; square?: boolean }
+  | { kind: "decorate"; text: string; cookies: string[]; toppings: { e?: string; color?: string }[]; count: number }
+  | { kind: "fold"; text: string; base: string; fill: string[]; folds: number }
+  | { kind: "plate"; text: string; items: string[]; base?: string; baseColor?: string };
 export type Recipe = { id: string; name: string; emoji: string; desc: string; steps: Step[]; dish: string[] };
+
+export const STEP_ICON: Record<Step["kind"], string> = {
+  wash: "💧", cut: "🔪", stir: "🥄", pour: "🫗", roll: "🪵", knead: "✋", season: "🧂", add: "🫳", fry: "🍳",
+  bake: "🔥", assemble: "🍔", cutter: "⭐", spread: "🖌️", decorate: "✨", fold: "🌯", plate: "🍽️",
+};
+
+const burger: Layer[] = [
+  { name: "🍞", color: c("bun"), h: 34, shape: "bunBottom" },
+  { name: "🥬", color: c("lettuce"), h: 16, shape: "leaf" },
+  { name: "🥩", color: c("meat"), h: 30, shape: "patty" },
+  { name: "🧀", color: c("cheese"), h: 10, shape: "slice" },
+  { name: "🍅", color: c("tomato"), h: 14, shape: "flat" },
+  { name: "🧅", color: c("onion"), h: 10, shape: "flat" },
+  { name: "🥫", color: c("sauce"), h: 8, shape: "sauce" },
+  { name: "🍞", color: c("bun"), h: 50, shape: "bunTop" },
+];
 
 export const RECIPES: Recipe[] = [
   { id: "taljatele", name: "Taljatele bolonjeze", emoji: "🍝", desc: "Bogat sos od mlevenog mesa i taljatele", dish: ["🍝", "🌿", "🧀"], steps: [
-    { kind: "rub", vessel: "sink", text: "Operi paradajz pod vodom", contents: ["🍅", "🍅"], amount: 900, tool: "🧽" },
-    { kind: "tap", vessel: "board", text: "Iseckaj crni luk", item: "🧅", taps: 6, piece: "🧅", tool: "🔪" },
-    { kind: "tap", vessel: "board", text: "Iseckaj paradajz", item: "🍅", taps: 6, piece: "🍅", tool: "🔪" },
-    { kind: "drag", vessel: "pan", text: "Ubaci luk i meso u tiganj", items: ["🧅", "🥩", "🥩"] },
-    { kind: "hold", vessel: "pan", text: "Drži da se meso isprži", item: "🥩", done: "🍖", heat: "fry" },
-    { kind: "drag", vessel: "pan", text: "Dodaj paradajz i začine", items: ["🍅", "🍅", "🌿", "🧂"] },
-    { kind: "rub", vessel: "pan", text: "Promešaj sos", contents: ["🍅", "🍖", "🌿"], amount: 1400, tool: "🥄" },
-    { kind: "hold", vessel: "pot", text: "Skuvaj taljatele u vodi", item: "🍜", done: "🍝", heat: "boil" },
-    { kind: "drag", vessel: "plate", text: "Složi tanjir", items: ["🍝", "🍅", "🧀", "🌿"] },
+    { kind: "wash", text: "Operi povrće pod vodom", items: ["🍅", "🥕", "🍅"] },
+    { kind: "cut", text: "Iseckaj luk i šargarepu", items: ["🧅", "🥕"], cuts: 5 },
+    { kind: "cut", text: "Iseckaj paradajz", items: ["🍅", "🍅"], cuts: 4 },
+    { kind: "pour", text: "Sipaj malo ulja u tiganj", source: "🫒", liquid: c("oil"), vessel: "pan" },
+    { kind: "add", text: "Ubaci luk i šargarepu u tiganj", vessel: "pan", items: ["🧅", "🧅", "🥕", "🥕"], fill: c("oil") },
+    { kind: "stir", text: "Proprži povrće mešajući", vessel: "pan", items: ["🧅", "🥕", "🧅", "🥕"], from: c("oil"), to: c("veg"), rounds: 3, tool: "🥄" },
+    { kind: "add", text: "Dodaj mleveno meso", vessel: "pan", items: ["🥩", "🥩", "🥩"], fill: c("veg") },
+    { kind: "stir", text: "Mešaj dok meso ne porumeni", vessel: "pan", items: ["🥩", "🥩", "🥕", "🧅"], from: c("meat-raw"), to: c("meat"), rounds: 4, tool: "🥄" },
+    { kind: "season", text: "Posoli i pobiberi", shaker: "🧂", grain: c("flour"), base: ["🥩", "🍖"], count: 14 },
+    { kind: "pour", text: "Dodaj paradajz sos", source: "🫙", liquid: c("sauce"), vessel: "pan" },
+    { kind: "stir", text: "Promešaj sos da se krčka", vessel: "pan", items: ["🍅", "🍖", "🌿", "🍅"], from: c("meat"), to: c("sauce"), rounds: 3, tool: "🥄" },
+    { kind: "pour", text: "Sipaj vodu u šerpu", source: "💧", liquid: c("water"), vessel: "pot" },
+    { kind: "fry", text: "Ubaci taljatele u vodu i kuvaj", vessel: "pot", item: "🍜", count: 3, flip: false },
+    { kind: "plate", text: "Složi tanjir po svom ukusu", items: ["🍝", "🍝", "🍅", "🧀", "🌿", "🌿"] },
   ]},
   { id: "tortilje", name: "Tortilje sa piletinom", emoji: "🌯", desc: "Sočna piletina i sveže povrće", dish: ["🌯", "🥑", "🌶️"], steps: [
-    { kind: "rub", vessel: "sink", text: "Operi povrće", contents: ["🫑", "🥬", "🍅"], amount: 900, tool: "🧽" },
-    { kind: "tap", vessel: "board", text: "Iseci piletinu na trake", item: "🍗", taps: 7, piece: "🍗", tool: "🔪" },
-    { kind: "tap", vessel: "board", text: "Iseckaj papriku", item: "🫑", taps: 6, piece: "🫑", tool: "🔪" },
-    { kind: "drag", vessel: "pan", text: "Stavi piletinu u tiganj", items: ["🍗", "🍗", "🧂", "🌶️"] },
-    { kind: "hold", vessel: "pan", text: "Drži da se piletina ispeče", item: "🍗", done: "🍗", heat: "fry" },
-    { kind: "drag", vessel: "board", text: "Napuni tortilju", base: "🫓", items: ["🍗", "🫑", "🥬", "🍅", "🧀"] },
-    { kind: "rub", vessel: "board", text: "Zarolaj tortilju", contents: ["🫓"], amount: 1000, tool: "🤲" },
-    { kind: "drag", vessel: "plate", text: "Posluži sa prilozima", items: ["🌯", "🌯", "🥑", "🌶️"] },
+    { kind: "wash", text: "Operi povrće", items: ["🫑", "🥬", "🍅"] },
+    { kind: "cut", text: "Iseci piletinu na trake", items: ["🍗", "🍗"], cuts: 5 },
+    { kind: "season", text: "Začini piletinu", shaker: "🌶️", grain: c("tomato"), base: ["🍗", "🍗", "🍗"], count: 14 },
+    { kind: "pour", text: "Sipaj ulje u tiganj", source: "🫒", liquid: c("oil"), vessel: "pan" },
+    { kind: "fry", text: "Prži piletinu i okreni je", vessel: "pan", item: "🍗", count: 3, flip: true },
+    { kind: "cut", text: "Iseckaj papriku i paradajz", items: ["🫑", "🍅"], cuts: 5 },
+    { kind: "cut", text: "Iseckaj salatu", items: ["🥬"], cuts: 6 },
+    { kind: "fry", text: "Zagrej tortilje na tiganju", vessel: "grill", item: "🫓", count: 2, flip: true },
+    { kind: "spread", text: "Premaži tortilju pavlakom", base: c("tortilla"), sauce: c("cream") },
+    { kind: "plate", text: "Rasporedi fil po tortilji", items: ["🍗", "🍗", "🫑", "🥬", "🍅", "🧀"], base: "tortilla", baseColor: c("tortilla") },
+    { kind: "fold", text: "Zarolaj tortilju", base: c("tortilla"), fill: ["🍗", "🫑", "🥬"], folds: 3 },
+    { kind: "plate", text: "Posluži sa prilozima", items: ["🌯", "🌯", "🥑", "🌶️"] },
   ]},
   { id: "burgeri", name: "Burgeri", emoji: "🍔", desc: "Domaći burgeri sa svim dodacima", dish: ["🍔", "🍟", "🥤"], steps: [
-    { kind: "drag", vessel: "bowl", text: "Stavi meso i začine u činiju", items: ["🥩", "🥩", "🧂", "🧅"] },
-    { kind: "rub", vessel: "bowl", text: "Umesi meso rukama", contents: ["🥩", "🧂"], amount: 1300, tool: "🤲" },
-    { kind: "tap", vessel: "board", text: "Oblikuj pljeskavice", item: "🥩", taps: 4, piece: "🟤", tool: "✋" },
-    { kind: "hold", vessel: "grill", text: "Drži da se pljeskavice ispeku", item: "🥩", done: "🟤", heat: "fry" },
-    { kind: "tap", vessel: "board", text: "Iseci paradajz i salatu", item: "🍅", taps: 5, piece: "🍅", tool: "🔪" },
-    { kind: "drag", vessel: "plate", text: "Složi burger redom", base: "🍞", items: ["🥬", "🟤", "🧀", "🍅", "🍞"] },
-    { kind: "drag", vessel: "plate", text: "Dodaj pomfrit i piće", items: ["🍔", "🍟", "🥤"] },
+    { kind: "add", text: "Stavi meso, luk i jaje u činiju", vessel: "bowl", items: ["🥩", "🥩", "🧅", "🥚"] },
+    { kind: "season", text: "Začini meso", shaker: "🧂", grain: c("flour"), base: ["🥩", "🥩"], count: 12 },
+    { kind: "knead", text: "Umesi meso rukama", dough: c("meat-raw"), presses: 10 },
+    { kind: "roll", text: "Spljošti pljeskavicu", dough: c("meat-raw"), shape: "circle" },
+    { kind: "cut", text: "Iseci paradajz na kriške", items: ["🍅"], cuts: 5 },
+    { kind: "cut", text: "Iseci luk i salatu", items: ["🧅", "🥬"], cuts: 4 },
+    { kind: "fry", text: "Peci pljeskavice i okreni ih", vessel: "grill", item: "🥩", count: 2, flip: true },
+    { kind: "fry", text: "Prepeci zemičke", vessel: "grill", item: "🍞", count: 2, flip: false },
+    { kind: "assemble", text: "Složi burger redom", layers: burger },
+    { kind: "cut", text: "Iseci krompir za pomfrit", items: ["🥔", "🥔"], cuts: 5 },
+    { kind: "fry", text: "Isprži pomfrit", vessel: "fryer", item: "🍟", count: 3, flip: false },
+    { kind: "plate", text: "Posluži burger", items: ["🍔", "🍟", "🍟", "🥤"] },
   ]},
   { id: "kiflice", name: "Domaće kiflice", emoji: "🥐", desc: "Mekane kiflice kao kod bake", dish: ["🥐", "🥐", "🥛"], steps: [
-    { kind: "drag", vessel: "bowl", text: "Dodaj brašno, mleko, kvasac i jaje", items: ["🌾", "🥛", "🧈", "🥚", "🧂"] },
-    { kind: "rub", vessel: "bowl", text: "Umesi testo", contents: ["🌾", "🥛", "🥚"], amount: 1600, tool: "🤲" },
-    { kind: "rub", vessel: "board", text: "Razvij testo oklagijom", contents: ["⚪"], amount: 1200, tool: "🪵" },
-    { kind: "tap", vessel: "board", text: "Iseci testo na trouglove", item: "⚪", taps: 8, piece: "🔺", tool: "🔪" },
-    { kind: "drag", vessel: "tray", text: "Uvij kiflice i složi na pleh", items: ["🥐", "🥐", "🥐", "🥐", "🥐"] },
-    { kind: "hold", vessel: "oven", text: "Peci kiflice u rerni", item: "🥐", done: "🥐", heat: "bake" },
-    { kind: "drag", vessel: "plate", text: "Posluži kiflice", items: ["🥐", "🥐", "🥐", "🥛"] },
+    { kind: "pour", text: "Sipaj mleko u činiju", source: "🥛", liquid: c("milk"), vessel: "bowl" },
+    { kind: "add", text: "Dodaj brašno, kvasac, jaje i puter", vessel: "bowl", items: ["🌾", "🌾", "🥚", "🧈", "🧂"], fill: c("milk") },
+    { kind: "stir", text: "Zamešaj smesu", vessel: "bowl", items: ["🌾", "🥚", "🧈", "🌾"], from: c("milk"), to: c("dough"), rounds: 4 },
+    { kind: "knead", text: "Umesi glatko testo", dough: c("dough"), presses: 12 },
+    { kind: "bake", text: "Ostavi testo da naraste na toplom", items: ["⚪"], rise: true },
+    { kind: "roll", text: "Razvij testo oklagijom", dough: c("dough"), shape: "circle" },
+    { kind: "cut", text: "Iseci testo na trouglove", items: [], dough: c("dough"), cuts: 6 },
+    { kind: "fold", text: "Uvij kiflice", base: c("dough"), fill: ["🧀"], folds: 3 },
+    { kind: "spread", text: "Premaži kiflice jajetom", base: c("dough"), sauce: c("golden") },
+    { kind: "season", text: "Pospi susam", shaker: "🫙", grain: c("sesame"), base: ["🥐", "🥐", "🥐"], count: 14 },
+    { kind: "bake", text: "Peci kiflice u rerni", items: ["🥐", "🥐", "🥐", "🥐", "🥐", "🥐"] },
+    { kind: "plate", text: "Posluži kiflice", items: ["🥐", "🥐", "🥐", "🥐", "🥛"] },
   ]},
   { id: "kolacici", name: "Novogodišnji kolačići", emoji: "🍪", desc: "Praznični kolačići sa ukrasima", dish: ["🍪", "⭐", "🎄"], steps: [
-    { kind: "drag", vessel: "bowl", text: "Dodaj sastojke za testo", items: ["🌾", "🧈", "🍯", "🥚", "🫚"] },
-    { kind: "rub", vessel: "bowl", text: "Umuti testo", contents: ["🌾", "🧈", "🍯"], amount: 1400, tool: "🥄" },
-    { kind: "rub", vessel: "board", text: "Razvij testo oklagijom", contents: ["🟫"], amount: 1200, tool: "🪵" },
-    { kind: "tap", vessel: "board", text: "Iseci praznične oblike", item: "🟫", taps: 6, piece: "⭐", tool: "🎄" },
-    { kind: "drag", vessel: "tray", text: "Složi kolačiće na pleh", items: ["⭐", "🎄", "❄️", "⭐", "🎄"] },
-    { kind: "hold", vessel: "oven", text: "Peci kolačiće", item: "🍪", done: "🍪", heat: "bake" },
-    { kind: "tap", vessel: "tray", text: "Ukrasi kolačiće glazurom", item: "🍪", taps: 6, piece: "✨", tool: "🧁" },
-    { kind: "drag", vessel: "plate", text: "Složi kolačiće na tanjir", items: ["⭐", "🎄", "❄️", "🍪"] },
+    { kind: "season", text: "Prosej brašno u činiju", shaker: "🌾", grain: c("flour"), base: [], count: 16 },
+    { kind: "add", text: "Dodaj puter, med i jaje", vessel: "bowl", items: ["🧈", "🧈", "🍯", "🥚"], fill: c("flour") },
+    { kind: "stir", text: "Umuti testo", vessel: "bowl", items: ["🧈", "🍯", "🥚", "🧈"], from: c("flour"), to: c("dough-dark"), rounds: 4 },
+    { kind: "knead", text: "Umesi testo", dough: c("dough-dark"), presses: 10 },
+    { kind: "roll", text: "Razvij testo oklagijom", dough: c("dough-dark"), shape: "rect" },
+    { kind: "cutter", text: "Kalupom iseci praznične oblike", dough: c("dough-dark"), shapes: ["⭐", "🎄", "❄️", "❤️"], count: 8 },
+    { kind: "bake", text: "Peci kolačiće", items: ["⭐", "🎄", "❄️", "❤️", "⭐", "🎄"] },
+    { kind: "decorate", text: "Ukrasi kolačiće glazurom i mrvicama", cookies: ["⭐", "🎄", "❤️"], toppings: [{ color: c("icing-white") }, { color: c("icing-pink") }, { color: c("icing-green") }, { e: "✨" }, { e: "🍬" }], count: 15 },
+    { kind: "plate", text: "Složi kolačiće na tanjir", items: ["⭐", "🎄", "❄️", "❤️", "🍪", "🥛"] },
   ]},
   { id: "brookie", name: "Brookie", emoji: "🍫", desc: "Pola braunijs, pola keks — sve ljubav", dish: ["🍫", "🍪", "🥛"], steps: [
-    { kind: "drag", vessel: "bowl", text: "Braunijs: dodaj čokoladu, puter i jaja", items: ["🍫", "🍫", "🧈", "🥚", "🥚"] },
-    { kind: "rub", vessel: "bowl", text: "Umuti braunijs smesu", contents: ["🍫", "🧈", "🥚"], amount: 1300, tool: "🥄" },
-    { kind: "drag", vessel: "bowl", text: "Keks: dodaj brašno, šećer i komadiće čokolade", items: ["🌾", "🍬", "🧈", "🍫"] },
-    { kind: "rub", vessel: "bowl", text: "Umesi keks testo", contents: ["🌾", "🍬", "🍫"], amount: 1300, tool: "🤲" },
-    { kind: "drag", vessel: "tray", text: "Rasporedi obe smese u pleh", items: ["🟫", "🟫", "🍪", "🍪"] },
-    { kind: "hold", vessel: "oven", text: "Peci brookie", item: "🟫", done: "🍫", heat: "bake" },
-    { kind: "tap", vessel: "board", text: "Iseci na kocke", item: "🍫", taps: 6, piece: "🟫", tool: "🔪" },
-    { kind: "drag", vessel: "plate", text: "Posluži sa mlekom", items: ["🍫", "🍫", "🍪", "🥛"] },
+    { kind: "add", text: "Stavi čokoladu i puter u šerpu", vessel: "pot", items: ["🍫", "🍫", "🧈"] },
+    { kind: "stir", text: "Otopi čokoladu mešanjem", vessel: "pot", items: ["🍫", "🍫", "🧈"], from: c("milk"), to: c("choc"), rounds: 3 },
+    { kind: "add", text: "Dodaj jaja i šećer", vessel: "bowl", items: ["🥚", "🥚", "🍬"], fill: c("choc") },
+    { kind: "stir", text: "Umuti braunijs smesu", vessel: "bowl", items: ["🥚", "🍬", "🥚"], from: c("choc"), to: c("choc"), rounds: 3, tool: "🥢" },
+    { kind: "spread", text: "Razmaži braunijs u pleh", base: c("flour"), sauce: c("choc"), square: true },
+    { kind: "add", text: "Keks: brašno, puter i šećer", vessel: "bowl", items: ["🌾", "🧈", "🍬"] },
+    { kind: "stir", text: "Zamešaj keks testo", vessel: "bowl", items: ["🌾", "🧈", "🍬"], from: c("flour"), to: c("dough"), rounds: 3 },
+    { kind: "knead", text: "Umesi komadiće čokolade u testo", dough: c("dough"), presses: 8 },
+    { kind: "plate", text: "Rasporedi keks testo preko braunijsa", items: ["🍪", "🍪", "🍪", "🍪", "🍪"], base: "tray", baseColor: c("choc") },
+    { kind: "bake", text: "Peci brookie", items: ["🍪", "🍪", "🍪", "🍪"] },
+    { kind: "cut", text: "Iseci brookie na kocke", items: [], dough: c("choc"), cuts: 5 },
+    { kind: "plate", text: "Posluži sa mlekom", items: ["🍫", "🍫", "🍪", "🥛"] },
   ]},
   { id: "pica", name: "Pica margarita", emoji: "🍕", desc: "Klasika: paradajz, mocarela, bosiljak", dish: ["🍕", "🌿", "🍅"], steps: [
-    { kind: "drag", vessel: "bowl", text: "Dodaj brašno, vodu, kvasac i ulje", items: ["🌾", "💧", "🫒", "🧂"] },
-    { kind: "rub", vessel: "bowl", text: "Umesi testo", contents: ["🌾", "💧"], amount: 1500, tool: "🤲" },
-    { kind: "rub", vessel: "board", text: "Razvuci testo u krug", contents: ["⚪"], amount: 1300, tool: "🤲" },
-    { kind: "rub", vessel: "board", text: "Razmaži paradajz sos", contents: ["🔴"], amount: 1100, tool: "🥄" },
-    { kind: "tap", vessel: "board", text: "Iseckaj mocarelu", item: "🧀", taps: 5, piece: "⚪", tool: "🔪" },
-    { kind: "drag", vessel: "board", text: "Pospi mocarelu i bosiljak", base: "🔴", items: ["⚪", "⚪", "⚪", "🌿", "🌿"] },
-    { kind: "hold", vessel: "oven", text: "Peci picu", item: "🍕", done: "🍕", heat: "bake" },
-    { kind: "tap", vessel: "board", text: "Iseci picu na parčad", item: "🍕", taps: 4, piece: "🍕", tool: "🔪" },
+    { kind: "pour", text: "Sipaj mlaku vodu u činiju", source: "💧", liquid: c("water"), vessel: "bowl" },
+    { kind: "add", text: "Dodaj brašno, kvasac, so i ulje", vessel: "bowl", items: ["🌾", "🌾", "🧂", "🫒"], fill: c("water") },
+    { kind: "stir", text: "Zamešaj testo", vessel: "bowl", items: ["🌾", "🌾", "🫒"], from: c("water"), to: c("dough"), rounds: 3 },
+    { kind: "knead", text: "Umesi testo", dough: c("dough"), presses: 12 },
+    { kind: "bake", text: "Ostavi testo da naraste", items: ["⚪"], rise: true },
+    { kind: "roll", text: "Razvuci testo u krug", dough: c("dough"), shape: "circle" },
+    { kind: "cut", text: "Iseckaj paradajz za sos", items: ["🍅", "🍅"], cuts: 4 },
+    { kind: "stir", text: "Napravi sos od paradajza", vessel: "pot", items: ["🍅", "🍅", "🌿"], from: c("tomato"), to: c("sauce"), rounds: 3 },
+    { kind: "spread", text: "Razmaži sos po testu", base: c("dough"), sauce: c("sauce") },
+    { kind: "cut", text: "Iseci mocarelu", items: ["🧀"], cuts: 5 },
+    { kind: "plate", text: "Stavi mocarelu i bosiljak", items: ["🧀", "🧀", "🧀", "🧀", "🌿", "🌿"], base: "pizza", baseColor: c("sauce") },
+    { kind: "bake", text: "Peci picu", items: ["🍕"] },
+    { kind: "cut", text: "Iseci picu na parčad", items: ["🍕"], cuts: 4 },
   ]},
   { id: "box", name: "Pileći box", emoji: "🍗", desc: "Hrskava piletina sa pomfritom", dish: ["🍗", "🍟", "🥫"], steps: [
-    { kind: "tap", vessel: "board", text: "Iseci piletinu na komade", item: "🍗", taps: 6, piece: "🍗", tool: "🔪" },
-    { kind: "drag", vessel: "bowl", text: "Začini piletinu", items: ["🍗", "🧂", "🌶️", "🧄"] },
-    { kind: "rub", vessel: "bowl", text: "Promešaj da se začini upiju", contents: ["🍗", "🌶️"], amount: 1000, tool: "🥄" },
-    { kind: "drag", vessel: "bowl", text: "Uvaljaj u brašno i jaje", items: ["🌾", "🥚", "🍗", "🍗"] },
-    { kind: "hold", vessel: "fryer", text: "Prži piletinu u dubokom ulju", item: "🍗", done: "🍗", heat: "deep" },
-    { kind: "tap", vessel: "board", text: "Iseci krompir na štapiće", item: "🥔", taps: 7, piece: "🍟", tool: "🔪" },
-    { kind: "hold", vessel: "fryer", text: "Isprži pomfrit", item: "🥔", done: "🍟", heat: "deep" },
-    { kind: "drag", vessel: "plate", text: "Spakuj u box", items: ["🍗", "🍗", "🍟", "🥫"] },
+    { kind: "wash", text: "Operi piletinu", items: ["🍗", "🍗"] },
+    { kind: "cut", text: "Iseci piletinu na komade", items: ["🍗", "🍗"], cuts: 4 },
+    { kind: "add", text: "Stavi piletinu i začine u činiju", vessel: "bowl", items: ["🍗", "🍗", "🧄", "🌶️"] },
+    { kind: "season", text: "Posoli piletinu", shaker: "🧂", grain: c("flour"), base: ["🍗", "🍗"], count: 12 },
+    { kind: "stir", text: "Promešaj da se začini upiju", vessel: "bowl", items: ["🍗", "🍗", "🌶️", "🧄"], from: c("meat-raw"), to: c("tomato"), rounds: 3 },
+    { kind: "season", text: "Uvaljaj u brašno", shaker: "🌾", grain: c("flour"), base: ["🍗", "🍗", "🍗"], count: 18 },
+    { kind: "pour", text: "Sipaj ulje u fritezu", source: "🫒", liquid: c("oil"), vessel: "pot" },
+    { kind: "fry", text: "Prži piletinu i okreni je", vessel: "fryer", item: "🍗", count: 4, flip: true },
+    { kind: "wash", text: "Operi krompir", items: ["🥔", "🥔"] },
+    { kind: "cut", text: "Iseci krompir na štapiće", items: ["🥔", "🥔"], cuts: 5 },
+    { kind: "fry", text: "Isprži pomfrit", vessel: "fryer", item: "🍟", count: 3, flip: false },
+    { kind: "season", text: "Posoli pomfrit", shaker: "🧂", grain: c("flour"), base: ["🍟", "🍟", "🍟"], count: 10 },
+    { kind: "plate", text: "Spakuj u box", items: ["🍗", "🍗", "🍗", "🍟", "🍟", "🥫"], base: "box" },
   ]},
 ];
