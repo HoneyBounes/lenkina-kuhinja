@@ -80,7 +80,7 @@ function Wash({ step, onDone }: P<"wash">) {
   const ref = useRef<HTMLDivElement>(null); const [d, setD] = useState(0); const [pt, setPt] = useState<Pt | null>(null); const last = useRef<Pt | null>(null);
   const p = Math.min(1, d / 1800); useDoneOnce(p >= 1, onDone);
   return <Stage stageRef={ref} onPointerDown={(e) => { ref.current?.setPointerCapture(e.pointerId); last.current = rel(e, ref); setPt(last.current); }}
-    onPointerMove={(e) => { if (!last.current || p >= 1) return; const q = rel(e, ref); setPt(q); setD((v) => v + Math.hypot(q.x - last.current!.x, q.y - last.current!.y)); last.current = q; if (Math.random() < 0.06) sfx.swish(); }}
+    onPointerMove={(e) => { if (!last.current || p >= 1) return; const q = rel(e, ref); setPt(q); const dd = Math.hypot(q.x - last.current.x, q.y - last.current.y); setD((v) => v + dd); last.current = q; if (Math.random() < 0.06) sfx.swish(); }}
     onPointerUp={() => { last.current = null; setPt(null); }}>
     <div className="absolute inset-x-3 top-14 bottom-14 rounded-[2.5rem] border-[16px] border-steel-dark bg-steel shadow-inner"><div className="absolute inset-0 rounded-[1.5rem] bg-water opacity-50" /></div>
     <div className="absolute left-1/2 top-0 h-16 w-10 -translate-x-1/2 rounded-b-xl bg-steel-dark" />
