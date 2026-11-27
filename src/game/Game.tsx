@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { RECIPES, type Recipe } from "./recipes";
+import { RECIPES, STEP_ICON, type Recipe } from "./recipes";
 import { Chef, Boyfriend } from "./Characters";
 import { StepView } from "./Steps";
 import { loadMedals, saveMedal } from "./progress";
@@ -24,18 +24,26 @@ export function Game() {
         className="absolute right-3 top-3 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-card text-xl shadow">{muted ? "🔇" : "🔊"}</button>
       <AnimatePresence mode="wait">
         <motion.div key={screen.s + (screen.s === "cook" ? screen.r.id : "")} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="flex flex-1 flex-col">
-          {screen.s === "menu" && (
-            <div className="flex flex-1 flex-col items-center justify-center gap-6 px-8 py-10">
-              <h1 className="text-center font-display text-5xl font-extrabold text-primary drop-shadow-[0_3px_0_var(--card)]">Naša kuhinjica</h1>
-              <div className="flex items-end"><motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 2 }}><Chef size={150} /></motion.div><span className="mb-16 text-4xl">💕</span><Boyfriend size={110} /></div>
-              <div className="rounded-full bg-card px-5 py-2 font-bold shadow">🏅 {medals.length}/{RECIPES.length} medalja</div>
-              <div className="flex w-full flex-col gap-4">
-                <Btn onClick={() => { const next = RECIPES.find((r) => !medals.includes(r.id)) ?? RECIPES[0]!; setScreen({ s: "cook", r: next }); }}>Igraj</Btn>
-                <Btn alt onClick={() => setScreen({ s: "book" })}>Knjiga recepata</Btn>
+          {screen.s === "menu" && (() => { const next = RECIPES.find((r) => !medals.includes(r.id)) ?? RECIPES[0]!; return (
+            <div className="flex flex-1 flex-col items-center justify-center gap-5 px-7 py-10">
+              <motion.h1 initial={{ scale: 0.6, rotate: -4 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", bounce: 0.5 }} className="text-center font-display text-5xl font-extrabold leading-none text-primary drop-shadow-[0_4px_0_var(--card)]">Naša<br />kuhinjica</motion.h1>
+              <div className="relative flex items-end gap-1 rounded-[3rem] bg-card/70 px-6 pb-3 pt-6 shadow-inner">
+                <motion.div animate={{ y: [0, -8, 0], rotate: [0, -3, 0] }} transition={{ repeat: Infinity, duration: 2.2 }}><Chef size={120} /></motion.div>
+                <motion.span animate={{ scale: [1, 1.35, 1], y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }} className="mb-20 text-3xl">💕</motion.span>
+                <motion.div animate={{ y: [0, -8, 0], rotate: [0, 3, 0] }} transition={{ repeat: Infinity, duration: 2.2, delay: 0.5 }}><Boyfriend size={120} /></motion.div>
+              </div>
+              <div className="w-full rounded-3xl bg-card p-4 shadow-[0_5px_0_var(--border)]">
+                <div className="mb-2 flex justify-between text-sm font-bold"><span>🏅 Medalje</span><span>{medals.length}/{RECIPES.length}</span></div>
+                <div className="flex gap-1">{RECIPES.map((r) => <div key={r.id} className={`flex h-9 flex-1 items-center justify-center rounded-xl text-lg transition ${medals.includes(r.id) ? "bg-success/30" : "bg-muted grayscale opacity-50"}`}>{r.emoji}</div>)}</div>
+                {!all && <p className="mt-3 text-center text-sm text-muted-foreground">Sledeće: <b className="text-foreground">{next.emoji} {next.name}</b> · {next.steps.length} koraka</p>}
+              </div>
+              <div className="flex w-full flex-col gap-3">
+                <Btn onClick={() => setScreen({ s: "cook", r: next })}>▶ Igraj</Btn>
+                <Btn alt onClick={() => setScreen({ s: "book" })}>📖 Knjiga recepata</Btn>
                 {all && <Btn alt onClick={() => setScreen({ s: "final" })}>💌 Posebna poruka</Btn>}
               </div>
             </div>
-          )}
+          ); })()}
           {screen.s === "book" && (
             <div className="px-5 py-6">
               <button onClick={() => setScreen({ s: "menu" })} className="mb-3 font-bold text-muted-foreground">← Nazad</button>
@@ -49,6 +57,7 @@ export function Game() {
                     <div className="mt-2 text-xs font-bold text-muted-foreground">Recept {i + 1}</div>
                     <div className="font-display font-extrabold leading-tight">{r.name}</div>
                     <div className="mt-1 text-xs text-muted-foreground">{r.desc}</div>
+                    <div className="mt-2 flex flex-wrap gap-0.5 text-xs">{[...new Set(r.steps.map((st) => STEP_ICON[st.kind]))].map((ic) => <span key={ic}>{ic}</span>)}</div>
                   </button>
                 ))}
               </div>
@@ -82,7 +91,11 @@ function Cook({ recipe, onExit, onWin, onNext, medals }: { recipe: Recipe; onExi
     <div className="flex flex-1 flex-col px-4 pb-8 pt-4">
       <div className="flex items-center gap-2 pr-12">
         <button onClick={onExit} aria-label="Nazad" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-xl shadow">←</button>
-        <div className="flex flex-1 gap-1">{recipe.steps.map((_, k) => <div key={k} className={`h-3 flex-1 rounded-full transition-colors ${k < i ? "bg-success" : k === i ? "bg-primary" : "bg-card"}`} />)}</div>
+        <div className="relative flex-1 rounded-full bg-card p-1 shadow-inner">
+          <motion.div className="absolute inset-y-1 left-1 rounded-full bg-success/40" animate={{ width: `calc(${Math.min(i, total) / total} * (100% - 0.5rem))` }} transition={{ type: "spring", bounce: 0.3 }} />
+          <div className="relative flex justify-between gap-0.5">{recipe.steps.map((st, k) => <motion.div key={k} animate={k === i ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={{ repeat: k === i ? Infinity : 0, duration: 1.2 }}
+            className={`flex aspect-square min-w-0 max-w-6 flex-1 items-center justify-center rounded-full text-[9px] ${k < i ? "bg-success" : k === i ? "bg-primary ring-2 ring-card" : "bg-muted opacity-60"}`}>{k < i ? "✓" : STEP_ICON[st.kind]}</motion.div>)}</div>
+        </div>
       </div>
       <p className="mt-2 text-center font-display font-extrabold text-muted-foreground">{recipe.emoji} {recipe.name}</p>
       {!finished && step ? (

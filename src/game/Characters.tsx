@@ -20,11 +20,11 @@ function Blob({ size, hair, eye, love, accessory }: { size: number; hair: React.
 }
 export function Chef({ size = 140, love }: { size?: number; love?: boolean | undefined }) {
   return <Blob size={size} eye="var(--eye-blue)" love={love}
-    hair={<path d="M100 26 C40 26 22 80 24 120 L26 150 C34 150 40 140 42 120 C46 85 60 66 100 62 C140 66 154 85 158 120 C160 140 166 150 174 150 L176 120 C178 80 160 26 100 26Z" fill="var(--hair-red)" />}
+    hair={<><path d="M100 24 C38 24 18 80 22 125 C24 148 30 160 40 162 C44 140 42 110 50 86 C70 76 130 76 150 86 C158 110 156 140 160 162 C170 160 176 148 178 125 C182 80 162 24 100 24Z" fill="var(--hair-red)" /><path d="M52 84 C70 60 90 70 100 78 C110 66 132 62 148 84 C130 74 112 80 100 86 C88 78 70 76 52 84Z" fill="var(--hair-red)" /></>}
     accessory={<path d="M62 160 h76 v12 q-38 18 -76 0z" fill="var(--apron)" />} />;
 }
 export function Boyfriend({ size = 140, love }: { size?: number; love?: boolean | undefined }) {
   return <Blob size={size} eye="var(--eye-brown)" love={love}
-    hair={<><path d="M42 78 C50 36 150 36 158 78 C140 62 60 62 42 78Z" fill="var(--hair-brown)" /><path d="M40 80 C38 90 38 98 40 104 L46 82Z M160 80 C162 90 162 98 160 104 L154 82Z" fill="var(--hair-brown)" opacity=".45" /></>}
+    hair={<path d="M38 84 C38 40 70 24 100 24 C130 24 162 40 162 84 L150 72 L140 80 L128 66 L114 76 L100 62 L86 76 L72 66 L60 80 L50 72Z" fill="var(--hair-brown)" />}
     accessory={<path d="M70 165 l30 10 l30 -10 v8 l-30 10 l-30 -10z" fill="var(--shirt)" />} />;
 }
