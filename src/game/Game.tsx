@@ -87,6 +87,7 @@ function Cook({ recipe, onExit, onWin, onNext, medals }: { recipe: Recipe; onExi
   const next = useCallback(() => setI((v) => v + 1), []);
   useEffect(() => { if (finished) { sfx.win(); onWin(recipe.id); } }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
   const step = recipe.steps[i];
+  useEffect(() => { if (import.meta.env.DEV) (window as unknown as { __skip?: () => void }).__skip = next; }, [next]);
   return (
     <div className="flex flex-1 flex-col px-4 pb-8 pt-4">
       <div className="flex items-center gap-2 pr-12">
@@ -109,7 +110,14 @@ function Cook({ recipe, onExit, onWin, onNext, medals }: { recipe: Recipe; onExi
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <div className="flex items-end"><Boyfriend size={150} love /></div>
-          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex h-44 w-44 items-center justify-center gap-1 rounded-full border-[12px] border-plate-rim bg-paper text-5xl shadow-xl">{recipe.dish.map((d, k) => <span key={k}>{d}</span>)}</motion.div>
+          <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", bounce: 0.4 }} className="relative rounded-[2.5rem] bg-card p-4 shadow-xl [background-image:repeating-linear-gradient(45deg,color-mix(in_oklab,var(--primary)_12%,transparent)_0_14px,transparent_14px_28px)]">
+            <div className="relative flex h-52 w-52 items-center justify-center rounded-full border-[14px] border-plate-rim bg-paper shadow-[inset_0_6px_14px_-6px_var(--ink),0_10px_20px_-8px_var(--ink)]">
+              <span className="text-[88px] leading-none drop-shadow-lg">{recipe.dish[0]}</span>
+              {recipe.dish.slice(1).map((d, k) => <motion.span key={k} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + k * 0.15 }} className="absolute text-4xl drop-shadow" style={k === 0 ? { left: 6, bottom: 14 } : { right: 6, bottom: 14 }}>{d}</motion.span>)}
+              {[0, 1, 2].map((k) => <motion.span key={`st${k}`} className="pointer-events-none absolute -top-6 h-10 w-2 rounded-full bg-card/80 blur-[2px]" style={{ left: 70 + k * 22 }} animate={{ y: [0, -24], opacity: [0, 0.9, 0] }} transition={{ repeat: Infinity, duration: 1.8, delay: k * 0.5 }} />)}
+            </div>
+            <span className="absolute -left-2 top-1/2 -translate-y-1/2 text-3xl">🍴</span>
+          </motion.div>
           <p className="font-display text-xl font-extrabold">„Mmm, savršeno! Volim te!“ 😍👍</p>
           <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.5, type: "spring" }} className="text-7xl">🏅</motion.div>
           <p className="font-bold">Osvojila si medalju!</p>
