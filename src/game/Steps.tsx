@@ -1,32 +1,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { STEP_ICON, type Step, type Layer } from "./recipes";
+import { Item } from "./Food";
+import { Button } from "@/components/ui/button";
 import { sfx, sfx2, startSizzle, stopSizzle } from "./audio";
+
+const MotionButton = motion.create(Button);
 
 type P<K extends Step["kind"]> = { step: Extract<Step, { kind: K }>; onDone: () => void };
 const W = 340, H = 420;
 type Pt = { x: number; y: number };
 const rel = (e: { clientX: number; clientY: number }, ref: RefObject<HTMLDivElement | null>): Pt => {
-  const r = ref.current?.getBoundingClientRect(); return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
+  const r = ref.current?.getBoundingClientRect(); const scale = r ? r.width / W : 1; return { x: (e.clientX - (r?.left ?? 0)) / scale, y: (e.clientY - (r?.top ?? 0)) / scale };
 };
 const inStage = (x: number, y: number, ref: RefObject<HTMLDivElement | null>) => {
   const r = ref.current?.getBoundingClientRect(); return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 };
-export function Item({ v }: { v: string }) {
-  if (v !== "noodles") return <>{v}</>;
-  return <svg viewBox="0 0 64 64" width="1em" height="1em" className="inline-block"><ellipse cx="32" cy="34" rx="27" ry="21" fill="var(--f-dough)" />
-    {[0, 1, 2, 3, 4].map((k) => <path key={k} d={`M9 ${22 + k * 6} q5.5 -6 11 0 t11 0 t11 0 t11 0`} stroke="var(--f-dough-dark)" strokeWidth="3" fill="none" strokeLinecap="round" />)}</svg>;
-}
 const rnd = (seed: number) => { const x = Math.sin(seed * 999) * 10000; return x - Math.floor(x); };
 const mix = (from: string, to: string, p: number) => `color-mix(in oklab, ${to} ${Math.round(p * 100)}%, ${from})`;
 
 function useDoneOnce(cond: boolean, onDone: () => void, delay = 700) {
-  const fired = useRef(false);
-  useEffect(() => { if (cond && !fired.current) { fired.current = true; sfx.step(); const t = setTimeout(onDone, delay); return () => clearTimeout(t); } return undefined; }, [cond, onDone, delay]);
+  const callback = useRef(onDone); const fired = useRef(false);
+  useEffect(() => { callback.current = onDone; }, [onDone]);
+  useEffect(() => { if (!cond || fired.current) return; const t = setTimeout(() => { fired.current = true; sfx.step(); callback.current(); }, delay); return () => clearTimeout(t); }, [cond, delay]);
 }
 
 function Stage({ stageRef, children, className = "", ...h }: { stageRef: RefObject<HTMLDivElement | null>; children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
-  return <div ref={stageRef} {...h} className={`relative touch-none select-none ${className}`} style={{ width: W, height: H }}>{children}</div>;
+  const host = useRef<HTMLDivElement>(null); const [scale, setScale] = useState(1);
+  useEffect(() => { const el = host.current; if (!el) return; const observer = new ResizeObserver(() => setScale(el.clientWidth / W)); observer.observe(el); return () => observer.disconnect(); }, []);
+  return <div ref={host} className="relative w-full max-w-[340px]" style={{ aspectRatio: `${W}/${H}` }}><div data-stage ref={stageRef} {...h} className={`relative touch-none select-none ${className}`} style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: "top left" }}>{children}</div></div>;
 }
 function Board({ className = "" }: { className?: string }) {
   return <div className={`absolute inset-x-2 top-16 bottom-16 rounded-[2rem] bg-wood shadow-[inset_0_-12px_0_var(--wood-dark),0_10px_20px_-8px_var(--ink)] ${className}`}>
@@ -43,8 +45,8 @@ function Hint({ show, children, anim, x = W / 2, y = H / 2 }: { show: boolean; c
   return <AnimatePresence>{show && <motion.div initial={{ opacity: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute z-30" style={{ left: x - 24, top: y - 24 }}>
     <motion.div animate={{ opacity: 1, ...anim }} transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }} className="text-5xl drop-shadow-lg">{children ?? "👆"}</motion.div></motion.div>}</AnimatePresence>;
 }
-function DragChip({ children, onDrop, pulse, className = "" }: { children: ReactNode; onDrop: (x: number, y: number) => boolean | void; pulse?: boolean; className?: string }) {
-  return <motion.div drag dragSnapToOrigin dragMomentum={false} dragElastic={1} whileDrag={{ scale: 1.3, zIndex: 60, rotate: -8 }} whileTap={{ scale: 1.15 }}
+function DragChip({ children, onDrop, pulse, tag, className = "" }: { tag?: number; children: ReactNode; onDrop: (x: number, y: number) => boolean | void; pulse?: boolean; className?: string }) {
+  return <motion.div data-drag-chip data-item-index={tag} drag dragSnapToOrigin dragMomentum={false} dragElastic={1} whileDrag={{ scale: 1.3, zIndex: 60, rotate: -8 }} whileTap={{ scale: 1.15 }}
     onDragStart={() => sfx.tap()}
     onDragEnd={(_, info) => { onDrop(info.point.x - window.scrollX, info.point.y - window.scrollY); }}
     animate={pulse ? { boxShadow: ["0 0 0 0 var(--primary)", "0 0 0 8px transparent"] } : {}} transition={pulse ? { repeat: Infinity, duration: 1.1 } : {}}
@@ -92,10 +94,10 @@ function Wash({ step, onDone }: P<"wash">) {
     <motion.div className="absolute left-1/2 top-14 w-3 -translate-x-1/2 rounded-full bg-water opacity-80" style={{ height: 150 }} animate={{ scaleX: [1, 1.4, 1] }} transition={{ repeat: Infinity, duration: 0.3 }} />
     <div className="absolute inset-x-0 top-36 flex justify-center gap-4">
       {step.items.map((it, i) => <motion.div key={i} className="relative text-7xl" animate={pt ? { rotate: [-6, 6, -6], y: [0, -3, 0] } : {}} transition={{ repeat: Infinity, duration: 0.35 }}>
-        {it}{[0, 1, 2, 3].map((k) => <span key={k} className="absolute h-3 w-3 rounded-full bg-wood-dark" style={{ left: 10 + rnd(i * 5 + k) * 50, top: 15 + rnd(i * 3 + k) * 45, opacity: 1 - p * 1.3 }} />)}
+        <Item v={it} />{[0, 1, 2, 3].map((k) => <span key={k} className="absolute h-3 w-3 rounded-full bg-wood-dark" style={{ left: 10 + rnd(i * 5 + k) * 50, top: 15 + rnd(i * 3 + k) * 45, opacity: 1 - p * 1.3 }} />)}
       </motion.div>)}
     </div>
-    {Array.from({ length: Math.floor(p * 16) }).map((_, i) => <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} className="pointer-events-none absolute text-2xl" style={{ left: 40 + rnd(i) * 250, top: 100 + rnd(i + 9) * 200 }}>🫧</motion.span>)}
+    {Array.from({ length: Math.floor(p * 16) }).map((_, i) => <motion.span key={i} initial={{ scale: 0 }} animate={{ scale: 1 }} className="pointer-events-none absolute text-2xl" style={{ left: 40 + rnd(i) * 250, top: 100 + rnd(i + 9) * 200 }}><Item v="🫧" /></motion.span>)}
     {pt && <span className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 text-6xl" style={{ left: pt.x, top: pt.y }}>🧽</span>}
     <Hint show={d === 0} anim={{ x: [-60, 60, -60], y: [0, 20, 0] }} y={220} />
     <Bar p={p} label="Trljaj sunđerom" />
@@ -110,7 +112,7 @@ function Cut({ step, onDone }: P<"cut">) {
   const [pt, setPt] = useState<Pt | null>(null); const [flash, setFlash] = useState<{ x: number; n: number } | null>(null);
   const start = useRef<Pt | null>(null); const busy = useRef(false);
   const finished = idx >= items.length; useDoneOnce(finished, onDone, 500);
-  const item = items[Math.min(idx, items.length - 1)]!;
+  const item = items[Math.min(idx, items.length - 1)] ?? "dough";
   const doCut = (x: number) => {
     if (busy.current || finished) return; sfx2.slice(); const n = k + 1; setK(n); setFlash({ x, n });
     if (n >= step.cuts) { busy.current = true; setTimeout(() => { setPile((p) => [...p, item]); setK(0); setIdx((i) => i + 1); busy.current = false; }, 700); }
@@ -118,7 +120,7 @@ function Cut({ step, onDone }: P<"cut">) {
   const strips = k + 1; const IW = 200;
   const visual = (item === "dough"
     ? <div className="rounded-full shadow-[inset_0_-8px_0_color-mix(in_oklab,var(--ink)_15%,transparent)]" style={{ width: IW, height: IW, background: step.dough }} />
-    : <div className="flex items-center justify-center text-[150px] leading-none" style={{ width: IW, height: IW }}>{item}</div>);
+    : <div className="flex items-center justify-center text-[150px] leading-none" style={{ width: IW, height: IW }}><Item v={item} /></div>);
   return <Stage stageRef={ref}
     onPointerDown={(e) => { ref.current?.setPointerCapture(e.pointerId); start.current = rel(e, ref); setPt(start.current); }}
     onPointerMove={(e) => { const q = rel(e, ref); setPt(q); const s = start.current; if (!s) return;
@@ -129,7 +131,7 @@ function Cut({ step, onDone }: P<"cut">) {
       {pile.map((it, i) => <motion.div key={i} initial={{ x: 120, y: -120, scale: 1.5 }} animate={{ x: 0, y: 0, scale: 1 }} className="flex">
         {Array.from({ length: 4 }).map((_, j) => it === "dough"
           ? <span key={j} className="h-5 w-5 rounded-md" style={{ background: step.dough, transform: `rotate(${j * 20}deg)` }} />
-          : <span key={j} className="text-xl" style={{ transform: `rotate(${j * 50}deg) scale(${0.7 + (j % 2) * 0.2})` }}>{it}</span>)}
+          : <span key={j} className="text-xl" style={{ transform: `rotate(${j * 50}deg) scale(${0.7 + (j % 2) * 0.2})` }}><Item v={it} /></span>)}
       </motion.div>)}
     </div>
     {!finished && <motion.div key={idx} initial={{ x: 300, rotate: 30 }} animate={{ x: 0, rotate: 0 }} transition={{ type: "spring", damping: 14 }}
@@ -164,7 +166,7 @@ function Stir({ step, onDone }: P<"stir">) {
     <TopVessel kind={step.vessel} fill={mix(step.from, step.to, p)} glow={hot} y={35}>
       <motion.div className="absolute inset-0" style={{ background: `conic-gradient(from 0deg, transparent, color-mix(in oklab, var(--card) 30%, transparent), transparent 40%)`, opacity: 0.2 + p * 0.3 }} animate={{ rotate: acc * 57 }} transition={{ type: "spring", damping: 30 }} />
       {step.items.map((it, i) => { const ang = (i / step.items.length) * Math.PI * 2 + acc * 0.7; const rr = (50 + (i % 2) * 30) * (1 - p * 0.5);
-        return <span key={i} className="absolute text-5xl" style={{ left: "50%", top: "50%", transform: `translate(-50%,-50%) translate(${Math.cos(ang) * rr}px, ${Math.sin(ang) * rr}px) rotate(${ang}rad) scale(${1 - p * 0.55})`, opacity: 1 - p * 0.75 }}>{it}</span>; })}
+        return <span key={i} className="absolute text-5xl" style={{ left: "50%", top: "50%", transform: `translate(-50%,-50%) translate(${Math.cos(ang) * rr}px, ${Math.sin(ang) * rr}px) rotate(${ang}rad) scale(${1 - p * 0.55})`, opacity: 1 - p * 0.75 }}><Item v={it} /></span>; })}
     </TopVessel>
     {hot && <Bubbles n={6} area={160} top={90} />}<Steam on={hot && p > 0.3} />
     {pt && <span className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-full text-6xl" style={{ left: pt.x, top: pt.y + 20, transform: `rotate(${acc * 30}deg)` }}>{step.tool ?? "🥄"}</span>}
@@ -193,9 +195,9 @@ function Pour({ step, onDone }: P<"pour">) {
     <AnimatePresence>{hold && <motion.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} exit={{ scaleY: 0, opacity: 0 }} className="absolute w-3 origin-top rounded-full"
       style={{ left: 150, top: 150, height: Math.max(10, surfaceY - 150), background: step.liquid }} />}</AnimatePresence>
     {hold && <Burst k={Math.floor(lvl / 6)} x={150} y={surfaceY} color={step.liquid} />}
-    <motion.button aria-label="Sipaj" className="absolute z-20 touch-none text-[90px] leading-none" style={{ left: 160, top: 40, originX: 0.2, originY: 0.8 }}
+    <MotionButton variant="ghost" size="game" aria-label="Sipaj" className="absolute z-20 touch-none text-[90px] leading-none" style={{ left: 160, top: 40, originX: 0.2, originY: 0.8 }}
       animate={{ rotate: hold ? -115 : 0, x: hold ? -30 : 0 }} transition={{ type: "spring", stiffness: 200, damping: 15 }}
-      onPointerDown={(e) => { (e.target as Element).releasePointerCapture?.(e.pointerId); if (!ok) setHold(true); }} onPointerUp={() => { setHold(false); if (lvl >= lo) setOk(true); }} onPointerLeave={() => { if (hold) { setHold(false); if (lvl >= lo) setOk(true); } }}>{step.source}</motion.button>
+      onPointerDown={(e) => { (e.target as Element).releasePointerCapture?.(e.pointerId); if (!ok) setHold(true); }} onPointerUp={() => { setHold(false); if (lvl >= lo) setOk(true); }} onPointerLeave={() => { if (hold) { setHold(false); if (lvl >= lo) setOk(true); } }}><Item v={step.source} /></MotionButton>
     <Hint show={lvl === 0 && !hold} anim={{ scale: [1, 0.8, 1] }} x={210} y={100} />
     <p className="absolute inset-x-0 bottom-1 text-center text-xs font-extrabold text-muted-foreground">{ok ? "Taman koliko treba! 👌" : lvl === 0 ? "Drži posudu da sipaš" : lvl < lo ? "Još malo… pusti u zelenoj zoni" : "Sada pusti!"}</p>
   </Stage>;
@@ -252,15 +254,15 @@ function Season({ step, onDone }: P<"season">) {
   const shake = (q: Pt) => { sfx2.shake(); setTilt((t) => -t || 20); setN((v) => v + 1);
     setGrains((g) => [...g, ...Array.from({ length: 4 }).map(() => { const i = id.current++; return { id: i, x0: q.x, y0: q.y + 40, x: Math.max(50, Math.min(290, q.x + (rnd(i) - 0.5) * 90)), y: 220 + rnd(i + 3) * 110 }; })].slice(-140)); };
   return <Stage stageRef={ref} onPointerDown={(e) => { ref.current?.setPointerCapture(e.pointerId); const q = rel(e, ref); setPt(q); ext.current = q.y; }}
-    onPointerMove={(e) => { if (!pt || n >= step.count) return; const q = rel(e, ref); const d = Math.sign(q.y - pt.y); setPt(q);
-      if (d && d !== dir.current) { if (Math.abs(q.y - ext.current) > 14) shake(q); ext.current = q.y; dir.current = d; } }}
+    onPointerMove={(e) => { if (!pt || n >= step.count) return; const q = rel(e, ref); const delta = q.y - ext.current; setPt(q);
+      if (Math.abs(delta) >= 20) { const d = Math.sign(delta); if (d !== dir.current) shake(q); dir.current = d; ext.current = q.y; } }}
     onPointerUp={() => setPt(null)}>
     <div className="absolute inset-x-4 top-[190px] bottom-14 rounded-[2rem] bg-wood shadow-[inset_0_-10px_0_var(--wood-dark)]" />
     {step.base.length === 0 && <div className="absolute left-1/2 top-[195px] h-40 w-64 -translate-x-1/2 rounded-b-[8rem] border-[12px] border-t-0 border-bowl-rim bg-bowl" />}
-    <div className="absolute inset-x-0 top-[225px] flex justify-center gap-2 text-7xl">{step.base.map((b, i) => <span key={i}>{b}</span>)}</div>
+    <div className="absolute inset-x-0 top-[225px] flex justify-center gap-2 text-7xl">{step.base.map((b, i) => <span key={i}><Item v={b} /></span>)}</div>
     {grains.map((g) => <motion.span key={g.id} className="pointer-events-none absolute h-1.5 w-1.5 rounded-full shadow-sm" style={{ background: step.grain, boxShadow: "0 0 0 1px color-mix(in oklab, var(--ink) 25%, transparent)" }}
       initial={{ left: g.x0, top: g.y0 }} animate={{ left: g.x, top: g.y }} transition={{ duration: 0.4, ease: "easeIn" }} />)}
-    <motion.div className="pointer-events-none absolute z-30 text-7xl" animate={pt ? { left: pt.x - 36, top: pt.y - 50, rotate: 180 + tilt } : { left: W / 2 - 36, top: 60, rotate: 0 }} transition={{ type: "spring", stiffness: 700, damping: 25 }}>{step.shaker}</motion.div>
+    <motion.div className="pointer-events-none absolute z-30 text-7xl" animate={pt ? { left: pt.x - 36, top: pt.y - 50, rotate: 180 + tilt } : { left: W / 2 - 36, top: 60, rotate: 0 }} transition={{ type: "spring", stiffness: 700, damping: 25 }}><Item v={step.shaker} /></motion.div>
     <Hint show={n === 0 && !pt} anim={{ y: [-30, 30, -30] }} x={W / 2 + 60} y={100} />
     <Bar p={n / step.count} label="Uhvati i protresi gore-dole" />
   </Stage>;
@@ -276,11 +278,11 @@ function Add({ step, onDone }: P<"add">) {
   return <Stage stageRef={ref}>
     <TopVessel kind={step.vessel} fill={step.fill} y={25} glow={step.vessel !== "bowl"}>
       {placed.map((p) => <motion.span key={p.i} className="absolute text-5xl" style={{ left: "50%", top: "50%" }} initial={{ x: p.x - 24, y: p.y - 120, scale: 1.6 }}
-        animate={{ x: p.x - 24, y: p.y - 28, scale: 1, rotate: step.vessel === "bowl" ? 0 : [0, 4, -4, 0] }} transition={{ y: { type: "spring", damping: 9 }, rotate: { repeat: Infinity, duration: 0.6 } }}>{step.items[p.i]}</motion.span>)}
+        animate={{ x: p.x - 24, y: p.y - 28, scale: 1, rotate: step.vessel === "bowl" ? 0 : [0, 4, -4, 0] }} transition={{ y: { type: "spring", damping: 9 }, rotate: { repeat: Infinity, duration: 0.6 } }}><Item v={step.items[p.i] ?? ""} /></motion.span>)}
     </TopVessel>
     <Burst k={splash.k} x={splash.x} y={splash.y} color={step.fill ?? "var(--card)"} />
     <Shelf>{step.items.map((it, i) => placed.some((p) => p.i === i) ? <div key={i} className="h-16 w-16 rounded-2xl border-2 border-dashed border-border" /> :
-      <DragChip key={i} pulse={placed.length === 0 && i === 0} onDrop={(x, y) => drop(i, x, y)}>{it}</DragChip>)}</Shelf>
+      <DragChip key={i} pulse={placed.length === 0 && i === 0} onDrop={(x, y) => drop(i, x, y)}><Item v={it} /></DragChip>)}</Shelf>
     <Hint show={placed.length === 0} anim={{ y: [0, -200], opacity: [1, 1, 0] }} x={W / 2} y={360}>👆</Hint>
   </Stage>;
 }
@@ -303,14 +305,14 @@ function Fry({ step, onDone }: P<"fry">) {
   return <Stage stageRef={ref}>
     <TopVessel kind={kind} y={30} glow={pieces.length > 0} fill={kind === "pot" ? "var(--f-water)" : kind === "pan" ? "color-mix(in oklab, var(--f-oil) 40%, var(--pan))" : undefined}>
       {pieces.map((p, i) => { const f = step.flip ? (p.a + p.b) / 200 : p.a / 100; const ready = step.flip && p.side === 0 && p.a >= 100; const ok = isDone(p);
-        return <motion.button key={i} onPointerDown={() => flip(i)} className="absolute touch-none" style={{ left: "50%", top: "50%" }}
+        return <MotionButton variant="ghost" size="game" data-fry-piece={i} key={i} onPointerDown={() => flip(i)} className="absolute touch-none" style={{ left: "50%", top: "50%" }}
           initial={{ x: p.x - 32, y: p.y - 140, scale: 1.5 }} animate={{ x: p.x - 32, y: p.y - 32, scale: 1, rotateY: p.side * 180, rotate: ok ? 0 : [0, 3, -3, 0] }}
           transition={{ y: { type: "spring", damping: 10 }, rotateY: { duration: 0.45 }, rotate: { repeat: Infinity, duration: 0.3 } }}>
           <span className="block text-6xl leading-none" style={{ filter: `sepia(${f * 0.8}) saturate(${1 + f * 0.8}) brightness(${1 - f * 0.18}) hue-rotate(${-f * 10}deg)` }}><Item v={step.item} /></span>
           <svg className="absolute -inset-2" viewBox="0 0 80 80" width="80" height="80" style={{ transform: `rotateY(${p.side * 180}deg)` }}><circle cx="40" cy="40" r="36" fill="none" stroke={ok ? "var(--success)" : "var(--card)"} strokeWidth="4" strokeDasharray={`${(p.side ? p.b : p.a) * 2.26} 300`} transform="rotate(-90 40 40)" opacity=".85" /></svg>
           {ready && <motion.span className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground" animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 0.5 }}>Okreni! ↻</motion.span>}
           {ok && <span className="absolute -right-2 -top-2 text-xl">✅</span>}
-        </motion.button>; })}
+        </MotionButton>; })}
     </TopVessel>
     {cooking && <Bubbles n={kind === "grill" ? 4 : 10} area={190} top={80} color={kind === "pot" ? "var(--card)" : "var(--f-oil)"} />}<Steam on={cooking} />
     <Shelf>{Array.from({ length: step.count - pieces.length }).map((_, i) => <DragChip key={pieces.length + i} pulse={i === 0} onDrop={drop}><Item v={step.item} /></DragChip>)}
@@ -329,7 +331,7 @@ function Bake({ step, onDone }: P<"bake">) {
   const f = p / 100;
   const tray = (scale = 1) => <div className="flex flex-wrap items-center justify-center gap-1 rounded-xl border-4 border-steel-dark bg-steel p-2" style={{ width: 170 * scale }}>
     {step.items.map((it, i) => step.rise ? <motion.div key={i} className="rounded-full" style={{ width: 70, height: 60, background: "var(--f-dough)" }} animate={{ scale: 1 + f * 0.6 }} /> :
-      <span key={i} className="text-4xl" style={{ filter: `sepia(${f * 0.7}) saturate(${1 + f}) brightness(${1 - f * 0.12})`, transform: `scale(${1 + f * 0.15})` }}>{it}</span>)}</div>;
+      <span key={i} className="text-4xl" style={{ filter: `sepia(${f * 0.7}) saturate(${1 + f}) brightness(${1 - f * 0.12})`, transform: `scale(${1 + f * 0.15})` }}><Item v={it} /></span>)}</div>;
   return <Stage stageRef={ref}>
     <div className="absolute inset-x-6 top-6 h-[270px] rounded-[2rem] border-[12px] border-steel-dark bg-oven shadow-xl">
       <div className="absolute -top-1 left-4 right-4 flex h-10 items-center justify-between">
@@ -344,9 +346,9 @@ function Bake({ step, onDone }: P<"bake">) {
       <AnimatePresence>{phase === 4 && <motion.div initial={{ rotateX: 0 }} animate={{ rotateX: 80 }} className="absolute inset-x-4 bottom-4 top-10 origin-bottom rounded-2xl bg-steel-dark" />}</AnimatePresence>
     </div>
     {phase === 1 && <div className="absolute left-1/2 top-[300px] flex -translate-x-1/2 flex-col items-center">
-      <div ref={knobRef} className="relative h-24 w-24 touch-none rounded-full border-8 border-steel-dark bg-steel shadow-lg"
-        onPointerDown={(e) => { knobRef.current?.setPointerCapture(e.pointerId); const r = knobRef.current!.getBoundingClientRect(); lastA.current = Math.atan2(e.clientY - r.top - 48, e.clientX - r.left - 48); }}
-        onPointerMove={(e) => { if (lastA.current === null) return; const r = knobRef.current!.getBoundingClientRect(); const a = Math.atan2(e.clientY - r.top - 48, e.clientX - r.left - 48);
+      <div data-oven-knob ref={knobRef} className="relative h-24 w-24 touch-none rounded-full border-8 border-steel-dark bg-steel shadow-lg"
+        onPointerDown={(e) => { const el = knobRef.current; if (!el) return; el.setPointerCapture(e.pointerId); const r = el.getBoundingClientRect(); lastA.current = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); }}
+        onPointerMove={(e) => { const el = knobRef.current; if (lastA.current === null || !el) return; const r = el.getBoundingClientRect(); const a = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
           let d = a - lastA.current; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; lastA.current = a;
           setKnob((v) => { const n = Math.max(0, Math.min(KN, v + (d * 180) / Math.PI)); if (Math.floor(n / 20) !== Math.floor(v / 20)) sfx2.click(); if (n >= KN) { lastA.current = null; setPhase(2); } return n; }); }}
         onPointerUp={() => { lastA.current = null; }} style={{ transform: `rotate(${knob}deg)` }}>
@@ -355,12 +357,12 @@ function Bake({ step, onDone }: P<"bake">) {
       <p className="mt-2 text-sm font-extrabold text-muted-foreground">Okreni dugme u krug ↻ ({Math.round((knob / KN) * 100)}%)</p>
     </div>}
     {phase === 0 && <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-2">
-      <motion.div drag dragSnapToOrigin dragMomentum={false} whileDrag={{ scale: 1.08 }} className="touch-none cursor-grab"
-        onDragEnd={(_, info) => { const r = ref.current?.getBoundingClientRect(); if (r && info.point.y - window.scrollY < r.top + 290) { sfx2.thud(); setPhase(1); } }}>{tray()}</motion.div>
+      <motion.div data-oven-tray drag dragSnapToOrigin dragMomentum={false} whileDrag={{ scale: 1.08 }} className="touch-none cursor-grab"
+        onDragEnd={(_, info) => { const r = ref.current?.getBoundingClientRect(); if (r && info.point.y - window.scrollY < r.top + r.height * 290 / H) { sfx2.thud(); setPhase(1); } }}>{tray()}</motion.div>
       <p className="text-sm font-extrabold text-muted-foreground">Prevuci pleh u rernu ⬆</p></div>}
     {phase === 2 && <Bar p={f} label={step.rise ? "Testo raste… ☁️" : "Peče se… 🔥"} />}
-    {phase === 3 && <motion.button initial={{ scale: 0 }} animate={{ scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 0.8 }} onClick={() => { sfx.pop(); setPhase(4); }}
-      className="absolute bottom-10 left-1/2 -translate-x-1/2 rounded-full bg-primary px-6 py-3 font-display text-lg font-extrabold text-primary-foreground shadow-[0_5px_0_var(--primary-dark)]">🔔 Otvori rernu</motion.button>}
+    {phase === 3 && <MotionButton variant="ghost" size="game" initial={{ scale: 0 }} animate={{ scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 0.8 }} onClick={() => { sfx.pop(); setPhase(4); }}
+      className="absolute bottom-10 left-1/2 -translate-x-1/2 rounded-full bg-primary px-6 py-3 font-display text-lg font-extrabold text-primary-foreground shadow-[0_5px_0_var(--primary-dark)]">🔔 Otvori rernu</MotionButton>}
     {phase === 4 && <motion.div className="absolute left-1/2 top-[290px] -translate-x-1/2" initial={{ y: -150, scale: 0.8 }} animate={{ y: 0, scale: 1 }}>{tray()}<Steam on /></motion.div>}
   </Stage>;
 }
@@ -378,7 +380,7 @@ function Assemble({ step, onDone }: P<"assemble">) {
   const ref = useRef<HTMLDivElement>(null); const [n, setN] = useState(0); const [wrong, setWrong] = useState(0);
   const order = useMemo(() => step.layers.map((_, i) => i).sort((a, b) => rnd(a + 11) - rnd(b + 11)), [step.layers]);
   useDoneOnce(n === step.layers.length, onDone, 1000);
-  const drop = (i: number, x: number, y: number) => { if (!inStage(x, y, ref)) return; const r = ref.current!.getBoundingClientRect(); if (y > r.top + H - 90) return;
+  const drop = (i: number, x: number, y: number) => { const r = ref.current?.getBoundingClientRect(); if (!r || !inStage(x, y, ref)) return; if (y > r.top + r.height * (H - 90) / H) return;
     if (i === n) { sfx2.splat(); setN(n + 1); } else { sfx2.wrong(); setWrong((w) => w + 1); } };
   return <Stage stageRef={ref}>
     <div className="absolute left-1/2 top-[250px] h-10 w-64 -translate-x-1/2 rounded-full border-[8px] border-plate-rim bg-paper shadow-lg" />
@@ -386,8 +388,8 @@ function Assemble({ step, onDone }: P<"assemble">) {
       {step.layers.slice(0, n).map((l, i) => <motion.div key={i} initial={{ y: -220, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", damping: 11 }} style={{ marginBottom: i ? -4 : 0 }}><LayerView l={l} /></motion.div>)}
     </motion.div>
     {n === step.layers.length && <motion.div className="absolute inset-0 flex items-start justify-center pt-4 text-4xl" initial={{ scale: 0 }} animate={{ scale: 1 }}>✨🍔✨</motion.div>}
-    {n < step.layers.length && <div className="absolute inset-x-0 top-1 text-center text-sm font-extrabold text-muted-foreground">Sledeće: <span className="text-2xl">{step.layers[n]!.name}</span></div>}
-    <Shelf>{order.filter((i) => i >= n).map((i) => <DragChip key={i} pulse={i === n} onDrop={(x, y) => drop(i, x, y)}>{step.layers[i]!.name}</DragChip>)}</Shelf>
+    {n < step.layers.length && <div className="absolute inset-x-0 top-1 text-center text-sm font-extrabold text-muted-foreground">Sledeće: <span className="text-2xl">{step.layers[n]?.name}</span></div>}
+    <Shelf>{order.filter((i) => i >= n).map((i) => <DragChip key={i} tag={i} pulse={i === n} onDrop={(x, y) => drop(i, x, y)}>{step.layers[i]?.name}</DragChip>)}</Shelf>
   </Stage>;
 }
 
@@ -399,7 +401,7 @@ function Cutter({ step, onDone }: P<"cutter">) {
   return <Stage stageRef={ref} onPointerDown={(e) => { if (cuts.length >= step.count) return; const q = rel(e, ref);
     if (q.x < D.l + 25 || q.x > D.l + D.w - 25 || q.y < D.t + 25 || q.y > D.t + D.h - 25) return;
     if (cuts.some((c) => Math.hypot(c.x - q.x, c.y - q.y) < 52)) { sfx2.wrong(); return; }
-    sfx2.thud(); setHit(q); setCuts((c) => [...c, { ...q, s: step.shapes[c.length % step.shapes.length]! }]); }}>
+    sfx2.thud(); setHit(q); setCuts((c) => [...c, { ...q, s: step.shapes[c.length % step.shapes.length] ?? "⭐" }]); }}>
     <Board />
     <div className="absolute rounded-3xl shadow-[inset_0_-6px_0_color-mix(in_oklab,var(--ink)_15%,transparent)]" style={{ left: D.l, top: D.t, width: D.w, height: D.h, background: step.dough }} />
     {cuts.map((c, i) => <motion.span key={i} className="absolute text-5xl" style={{ left: c.x - 24, top: c.y - 28 }} initial={{ scale: 1.4, y: 0 }} animate={{ scale: 1, y: -6 }} transition={{ type: "spring", damping: 8 }}>{c.s}</motion.span>)}
@@ -440,15 +442,15 @@ function Decorate({ step, onDone }: P<"decorate">) {
     <div className="absolute inset-0" onPointerDown={(e) => { ref.current?.setPointerCapture(e.pointerId); setDown(true); place(rel(e, ref)); }} onPointerMove={(e) => down && place(rel(e, ref))} onPointerUp={() => setDown(false)}>
       <div className="absolute inset-x-2 top-12 h-[280px] rounded-2xl border-8 border-steel-dark bg-steel" />
       {cs.map((c, i) => <span key={i} className="absolute text-[100px] leading-none" style={{ left: c.x - 55, top: c.y - 55, filter: "sepia(.6) saturate(1.4) brightness(.95)" }}>{step.cookies[i]}</span>)}
-      {marks.map((m, i) => { const tp = t[m.t]!; return <motion.span key={i} className="pointer-events-none absolute" initial={{ scale: 0 }} animate={{ scale: 1 }} style={{ left: m.x - 9, top: m.y - 9, rotate: m.r }}>
+      {marks.map((m, i) => { const tp = t[m.t]; if (!tp) return null; return <motion.span key={i} className="pointer-events-none absolute" initial={{ scale: 0 }} animate={{ scale: 1 }} style={{ left: m.x - 9, top: m.y - 9, rotate: m.r }}>
         {tp.e ? <span className="text-lg">{tp.e}</span> : <span className="block h-[18px] w-[18px] rounded-full shadow-sm" style={{ background: tp.color }} />}</motion.span>; })}
     </div>
     <div className="absolute inset-x-0 bottom-10 flex justify-center gap-2">
-      {t.map((tp, i) => <button key={i} onClick={() => { sfx.tap(); setSel(i); }} className={`flex h-12 w-12 items-center justify-center rounded-xl bg-card shadow transition ${sel === i ? "-translate-y-1 ring-4 ring-primary" : ""}`}>
-        {tp.e ? <span className="text-2xl">{tp.e}</span> : <span className="h-7 w-7 rounded-full" style={{ background: tp.color }} />}</button>)}
+      {t.map((tp, i) => <Button variant="ghost" size="game" key={i} onClick={() => { sfx.tap(); setSel(i); }} className={`flex h-12 w-12 items-center justify-center rounded-xl bg-card shadow transition ${sel === i ? "-translate-y-1 ring-4 ring-primary" : ""}`}>
+        {tp.e ? <span className="text-2xl">{tp.e}</span> : <span className="h-7 w-7 rounded-full" style={{ background: tp.color }} />}</Button>)}
     </div>
     <Hint show={marks.length === 0} anim={{ x: [-20, 20, -20] }} x={70} y={130} />
-    {marks.length >= step.count ? <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} onClick={() => setFin(true)} className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full bg-primary px-5 py-1.5 font-extrabold text-primary-foreground shadow-[0_4px_0_var(--primary-dark)]">Gotovo ✓</motion.button>
+    {marks.length >= step.count ? <MotionButton variant="ghost" size="game" initial={{ scale: 0 }} animate={{ scale: 1 }} onClick={() => setFin(true)} className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full bg-primary px-5 py-1.5 font-extrabold text-primary-foreground shadow-[0_4px_0_var(--primary-dark)]">Gotovo ✓</MotionButton>
       : <p className="absolute inset-x-0 bottom-1 text-center text-xs font-extrabold text-muted-foreground">Izaberi ukras i crtaj po kolačićima · {step.count - marks.length}</p>}
   </Stage>;
 }
@@ -456,12 +458,12 @@ function Decorate({ step, onDone }: P<"decorate">) {
 /* ---------- FOLD ---------- */
 function Fold({ step, onDone }: P<"fold">) {
   const ref = useRef<HTMLDivElement>(null); const [f, setF] = useState(0); const start = useRef<Pt | null>(null); useDoneOnce(f >= step.folds, onDone, 900);
-  const widths = [240, 175, 120, 90]; const w = widths[Math.min(3, f)]!; const rolled = f >= step.folds;
+  const widths = [240, 175, 120, 90]; const w = widths[Math.min(3, f)] ?? 90; const rolled = f >= step.folds;
   return <Stage stageRef={ref} onPointerDown={(e) => { start.current = rel(e, ref); }} onPointerMove={(e) => { const s = start.current; if (!s || rolled) return; const q = rel(e, ref); if (Math.hypot(q.x - s.x, q.y - s.y) > 90) { sfx2.flip(); setF((v) => v + 1); start.current = null; } }} onPointerUp={() => { start.current = null; }}>
     <Board />
     <motion.div className="absolute left-1/2 top-[205px] -translate-x-1/2 -translate-y-1/2 overflow-hidden shadow-[0_8px_12px_-6px_var(--ink)]"
       animate={{ width: rolled ? 230 : w, height: rolled ? 80 : 240, borderRadius: rolled ? 40 : f === 0 ? 120 : 60, rotate: rolled ? -20 : 0 }} transition={{ type: "spring", damping: 13 }} style={{ background: step.base }}>
-      {!rolled && <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-1 p-6 text-3xl" style={{ opacity: 1 - f * 0.3 }}>{step.fill.concat(step.fill).map((x, i) => <span key={i}>{x}</span>)}</div>}
+      {!rolled && <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-1 p-6 text-3xl" style={{ opacity: 1 - f * 0.3 }}>{step.fill.concat(step.fill).map((x, i) => <span key={i}><Item v={x} /></span>)}</div>}
       {f > 0 && !rolled && <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} className="absolute inset-y-0 left-0 w-1/2 origin-left rounded-r-[60px] shadow-[4px_0_8px_-2px_var(--ink)]" style={{ background: step.base }} />}
       {rolled && <div className="absolute inset-0 [background:repeating-linear-gradient(90deg,transparent_0_36px,color-mix(in_oklab,var(--ink)_15%,transparent)_36px_40px)]" />}
     </motion.div>
@@ -488,12 +490,12 @@ function Plate({ step, onDone }: P<"plate">) {
       {placed.map((p, k) => { const n = placed.length; const sq = b === "tray" || b === "box";
         const t = !all ? { x: p.x, y: p.y, s: 1 } : sq ? { x: ((k % 3) - 1) * 70, y: (Math.floor(k / 3) - (Math.ceil(n / 3) - 1) / 2) * 75, s: 1.1 }
           : k === 0 ? { x: 0, y: 0, s: 1.45 } : { x: Math.cos(((k - 1) / (n - 1)) * Math.PI * 2 - Math.PI / 2) * R * 0.62, y: Math.sin(((k - 1) / (n - 1)) * Math.PI * 2 - Math.PI / 2) * R * 0.62, s: 0.95 };
-        return <motion.span key={p.i} className="absolute text-5xl drop-shadow-md" initial={{ scale: 1.8, x: p.x, y: p.y - 40 }} animate={{ scale: t.s, x: t.x, y: t.y }} transition={{ type: "spring", damping: 12, delay: all ? k * 0.06 : 0 }} style={{ left: R + 10 - 24, top: R + 10 - 28 }}>{step.items[p.i]}</motion.span>; })}
+        return <motion.span key={p.i} className="absolute text-5xl drop-shadow-md" initial={{ scale: 1.8, x: p.x, y: p.y - 40 }} animate={{ scale: t.s, x: t.x, y: t.y }} transition={{ type: "spring", damping: 12, delay: all ? k * 0.06 : 0 }} style={{ left: R + 10 - 24, top: R + 10 - 28 }}><Item v={step.items[p.i] ?? ""} /></motion.span>; })}
       {all && [0, 1, 2, 3, 4].map((k) => <motion.span key={`s${k}`} className="pointer-events-none absolute text-xl" style={{ left: `${15 + k * 17}%`, top: `${k % 2 ? 6 : 82}%` }} animate={{ scale: [0, 1.2, 0.8], rotate: [0, 90] }} transition={{ repeat: Infinity, duration: 1.6, delay: k * 0.3 }}>✨</motion.span>)}
     </motion.div>
     {all && <Burst k={1} x={C.x} y={C.y} color="var(--primary)" />}
-    <Shelf>{all ? <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} onClick={() => setFin(true)} className="rounded-full bg-primary px-6 py-3 font-display text-lg font-extrabold text-primary-foreground shadow-[0_5px_0_var(--primary-dark)]">Gotovo ✓</motion.button>
-      : step.items.map((it, i) => placed.some((p) => p.i === i) ? null : <DragChip key={i} pulse={placed.length === 0 && i === 0} onDrop={(x, y) => drop(i, x, y)}>{it}</DragChip>)}</Shelf>
+    <Shelf>{all ? <MotionButton variant="ghost" size="game" initial={{ scale: 0 }} animate={{ scale: 1 }} onClick={() => setFin(true)} className="rounded-full bg-primary px-6 py-3 font-display text-lg font-extrabold text-primary-foreground shadow-[0_5px_0_var(--primary-dark)]">Gotovo ✓</MotionButton>
+      : step.items.map((it, i) => placed.some((p) => p.i === i) ? null : <DragChip key={i} pulse={placed.length === 0 && i === 0} onDrop={(x, y) => drop(i, x, y)}><Item v={it} /></DragChip>)}</Shelf>
     <Hint show={placed.length === 0} anim={{ y: [0, -200], opacity: [1, 1, 0] }} x={W / 2} y={360} />
   </Stage>;
 }
@@ -502,23 +504,23 @@ function Multi({ step, onDone }: P<"multi">) {
   const ref = useRef<HTMLDivElement>(null); const [done, setDone] = useState<number[]>([]); const [cur, setCur] = useState<number | null>(null);
   useDoneOnce(done.length === step.tasks.length, onDone, 300);
   const sub = useCallback(() => { if (cur !== null) setDone((d) => [...d, cur]); setCur(null); }, [cur]);
-  if (cur !== null) { const t = step.tasks[cur]!;
-    return <div className="flex flex-col items-center"><motion.div initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mb-1 rounded-full bg-secondary px-4 py-1 text-sm font-extrabold">{STEP_ICON[t.kind]} {t.text}</motion.div><StepView step={t} onDone={sub} /></div>; }
+  if (cur !== null) { const t = step.tasks[cur]; if (!t) return null;
+    return <div className="flex w-full flex-col items-center"><motion.div initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mb-1 rounded-full bg-secondary px-4 py-1 text-sm font-extrabold">{STEP_ICON[t.kind]} {t.text}</motion.div><StepView step={t} onDone={sub} /></div>; }
   return <Stage stageRef={ref}>
     <div className="absolute inset-x-0 top-4 text-center font-display text-2xl font-extrabold text-primary">Ti biraš šta prvo! 🔀</div>
     <div className="absolute inset-x-3 top-20 flex flex-col gap-4">
       {step.tasks.map((t, i) => { const ok = done.includes(i);
-        return <motion.button key={i} disabled={ok} onClick={() => { sfx.tap(); setCur(i); }} initial={{ x: i % 2 ? 60 : -60, opacity: 0 }} animate={{ x: 0, opacity: 1, scale: ok ? 0.95 : 1 }} transition={{ delay: i * 0.1 }}
+        return <MotionButton variant="ghost" size="game" key={i} data-task-index={i} disabled={ok} onClick={() => { sfx.tap(); setCur(i); }} initial={{ x: i % 2 ? 60 : -60, opacity: 0 }} animate={{ x: 0, opacity: 1, scale: ok ? 0.95 : 1 }} transition={{ delay: i * 0.1 }}
           className={`flex items-center gap-4 rounded-3xl p-4 text-left shadow-[0_6px_0_var(--border)] transition active:translate-y-1 ${ok ? "bg-success/25" : "bg-card"}`}>
           <motion.span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-secondary text-4xl" animate={ok ? {} : { rotate: [0, -8, 8, 0] }} transition={{ repeat: Infinity, duration: 1.8, delay: i * 0.4 }}>{ok ? "✅" : STEP_ICON[t.kind]}</motion.span>
           <span><span className="block font-display text-lg font-extrabold leading-tight">{t.text}</span><span className="text-sm font-bold text-muted-foreground">{ok ? "Urađeno!" : "Kucni da počneš"}</span></span>
-        </motion.button>; })}
+        </MotionButton>; })}
     </div>
     <p className="absolute inset-x-0 bottom-3 text-center text-sm font-extrabold text-muted-foreground">{done.length}/{step.tasks.length} urađeno</p>
   </Stage>;
 }
 
-export function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
+function StepBody({ step, onDone }: { step: Step; onDone: () => void }) {
   switch (step.kind) {
     case "wash": return <Wash step={step} onDone={onDone} />;
     case "cut": return <Cut step={step} onDone={onDone} />;
@@ -538,4 +540,8 @@ export function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
     case "plate": return <Plate step={step} onDone={onDone} />;
     case "multi": return <Multi step={step} onDone={onDone} />;
   }
+}
+
+export function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
+  return <div data-step-kind={step.kind} className="flex w-full min-w-0 flex-col items-center"><StepBody step={step} onDone={onDone} /></div>;
 }

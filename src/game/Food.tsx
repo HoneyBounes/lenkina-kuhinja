@@ -1,0 +1,45 @@
+import type { ReactNode } from "react";
+
+const labels: Record<string, string> = {
+  noodles: "Taljatele", "🍝": "Taljatele bolonjeze", "🫙": "Tegla", "🫒": "Ulje",
+  "🫑": "Paprika", "🫓": "Tortilja", "🫧": "Mehurići", brookie: "Brookie",
+};
+
+/** Original game drawings for foods that emoji fonts depict poorly or omit. */
+export function Item({ v }: { v: string }) {
+  let art: ReactNode;
+  switch (v) {
+    case "noodles":
+    case "🍝":
+      art = <>
+        {v === "🍝" && <ellipse cx="32" cy="37" rx="31" ry="25" fill="var(--paper)" stroke="var(--plate-rim)" strokeWidth="3" />}
+        <ellipse cx="32" cy="35" rx="24" ry="19" fill="var(--f-dough)" />
+        {[0, 1, 2, 3, 4].map((k) => <path key={k} d={`M11 ${23 + k * 6} q5 -6 10 0 t10 0 t10 0 t10 0`} stroke="var(--f-dough-dark)" strokeWidth="4" fill="none" strokeLinecap="round" />)}
+        {v === "🍝" && <><path d="M16 29 Q12 22 23 23 Q24 17 32 22 Q41 16 44 25 Q53 27 45 34 Q35 38 28 32 Q20 37 16 29" fill="var(--f-sauce)" />
+          {[20, 27, 37, 43].map((x, i) => <circle key={x} cx={x} cy={26 + i % 2 * 4} r="2.5" fill="var(--f-meat)" />)}
+          <path d="M34 22 Q26 9 40 14 Q42 20 34 22 M36 20 Q45 10 49 17 Q46 24 36 20" fill="var(--f-lettuce)" />
+          <path d="M24 24 l5 2 m5 2 l6 -2 m-7 6 l4 1" stroke="var(--f-cheese)" strokeWidth="2" strokeLinecap="round" /></>}
+      </>;
+      break;
+    case "🫙":
+      art = <><rect x="12" y="9" width="40" height="7" rx="3" fill="var(--steel-dark)" /><rect x="14" y="17" width="36" height="41" rx="8" fill="var(--paper)" stroke="var(--steel-dark)" strokeWidth="2" /><rect x="18" y="27" width="28" height="27" rx="5" fill="var(--f-sauce)" /><rect x="20" y="33" width="24" height="12" rx="2" fill="var(--paper)" /><path d="M26 39 h12" stroke="var(--f-tomato)" strokeWidth="3" /></>;
+      break;
+    case "🫒":
+      art = <><rect x="26" y="4" width="12" height="7" rx="2" fill="var(--f-lettuce)" /><path d="M27 11 h10 v9 l12 12 v23 q0 5 -5 5 H20 q-5 0 -5 -5 V32 l12 -12z" fill="var(--f-oil)" stroke="var(--oil)" strokeWidth="2" /><rect x="18" y="34" width="28" height="17" rx="3" fill="var(--paper)" /><ellipse cx="31" cy="42" rx="6" ry="4" fill="var(--f-lettuce)" /><path d="M21 29 v23" stroke="var(--paper)" strokeWidth="3" opacity=".6" /></>;
+      break;
+    case "🫑":
+      art = <><path d="M30 19 Q32 8 39 6" stroke="var(--f-lettuce)" strokeWidth="6" fill="none" /><path d="M31 20 C13 9 5 33 13 48 Q15 59 24 53 Q32 62 40 53 Q51 55 53 42 C59 23 44 9 31 20" fill="var(--f-lettuce)" /><path d="M24 25 Q18 35 24 47 M39 23 Q46 37 39 48" stroke="var(--accent-foreground)" strokeWidth="2" fill="none" opacity=".4" /><path d="M16 25 Q12 31 15 36" stroke="var(--paper)" strokeWidth="3" fill="none" opacity=".6" /></>;
+      break;
+    case "🫓":
+      art = <><ellipse cx="32" cy="34" rx="29" ry="24" fill="var(--f-tortilla)" stroke="var(--f-dough-dark)" strokeWidth="2" />{[15, 26, 38, 48, 23, 42].map((x, i) => <ellipse key={i} cx={x} cy={23 + i % 3 * 10} rx="3" ry="2" fill="var(--f-golden)" />)}</>;
+      break;
+    case "🫧":
+      art = <>{[[22, 33, 16], [47, 20, 11], [46, 48, 8]].map(([x, y, r], i) => <g key={i}><circle cx={x} cy={y} r={r} fill="var(--water)" fillOpacity=".3" stroke="var(--paper)" strokeWidth="2" /><path d={`M${(x ?? 0) - 5} ${(y ?? 0) - 5} q2 -3 5 -3`} stroke="var(--paper)" fill="none" strokeWidth="2" /></g>)}</>;
+      break;
+    case "brookie":
+      art = <><path d="M8 24 L45 14 L58 24 V50 L22 61 L8 51Z" fill="var(--f-choc)" /><path d="M8 24 L45 14 L58 24 L22 36Z" fill="var(--f-dough-dark)" /><path d="M22 36 V61" stroke="var(--ink)" strokeWidth="2" opacity=".4" />{[18, 29, 40, 48].map((x, i) => <ellipse key={x} cx={x} cy={24 + i % 2 * 4} rx="3" ry="2" fill="var(--f-choc)" />)}</>;
+      break;
+    default: return <>{v}</>;
+  }
+  return <svg role="img" aria-label={labels[v] ?? v} viewBox="0 0 64 64" width="1em" height="1em" className="inline-block align-middle">{art}</svg>;
+}
