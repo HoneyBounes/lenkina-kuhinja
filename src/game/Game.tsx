@@ -113,7 +113,7 @@ function Cook({ recipe, onExit, onWin, onNext, medals }: { recipe: Recipe; onExi
           <div className="flex items-end"><Boyfriend size={150} love /></div>
           <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", bounce: 0.4 }} className="relative rounded-[2.5rem] bg-card p-4 shadow-xl [background-image:repeating-linear-gradient(45deg,color-mix(in_oklab,var(--primary)_12%,transparent)_0_14px,transparent_14px_28px)]">
             <div className="relative flex h-52 w-52 items-center justify-center rounded-full border-[14px] border-plate-rim bg-paper shadow-[inset_0_6px_14px_-6px_var(--ink),0_10px_20px_-8px_var(--ink)]">
-              <span className="text-[88px] leading-none drop-shadow-lg"><Item v={recipe.id === "brookie" ? "brookie" : recipe.dish[0] ?? ""} /></span>
+              <span className={`${recipe.id === "taljatele" ? "text-[128px]" : "text-[88px]"} leading-none drop-shadow-lg`}><Item v={recipe.id === "brookie" ? "brookie" : recipe.id === "taljatele" ? "pasta" : recipe.dish[0] ?? ""} /></span>
               {recipe.dish.slice(1).map((d, k) => <motion.span key={k} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + k * 0.15 }} className="absolute text-4xl drop-shadow" style={k === 0 ? { left: 6, bottom: 14 } : { right: 6, bottom: 14 }}><Item v={d} /></motion.span>)}
               {[0, 1, 2].map((k) => <motion.span key={`st${k}`} className="pointer-events-none absolute -top-6 h-10 w-2 rounded-full bg-card/80 blur-[2px]" style={{ left: 70 + k * 22 }} animate={{ y: [0, -24], opacity: [0, 0.9, 0] }} transition={{ repeat: Infinity, duration: 1.8, delay: k * 0.5 }} />)}
             </div>

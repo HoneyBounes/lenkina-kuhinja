@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture
+- Keep recipe choices as nested `multi` tasks with independent completion state; this allows either preparation order without skipping required actions.
+- Keep original food drawings in the shared `Food` renderer, using CSS color tokens; this avoids platform-dependent emoji for important food visuals.
+- Scale the fixed-format cooking stage and normalize pointer coordinates to its logical dimensions; this keeps gestures accurate on narrow phones.
+- Verify recipes with real gestures rather than exposing progress-skip controls; this catches interaction failures instead of hiding them.

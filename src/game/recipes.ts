@@ -524,7 +524,7 @@ export const RECIPES: Recipe[] = [
         text: "Iseckaj paradajz i mocarelu",
         tasks: [
           { kind: "cut", text: "Iseckaj paradajz za sos", items: ["🍅", "🍅"], cuts: 4 },
-          { kind: "cut", text: "Iseci mocarelu", items: ["🧀"], cuts: 5 },
+          { kind: "cut", text: "Iseci mocarelu", items: ["mozzarella"], cuts: 5 },
         ],
       },
       {
@@ -540,7 +540,7 @@ export const RECIPES: Recipe[] = [
       {
         kind: "plate",
         text: "Stavi mocarelu i bosiljak",
-        items: ["🧀", "🧀", "🧀", "🧀", "🌿", "🌿"],
+        items: ["mozzarella", "mozzarella", "mozzarella", "mozzarella", "🌿", "🌿"],
         base: "pizza",
         baseColor: c("sauce"),
       },

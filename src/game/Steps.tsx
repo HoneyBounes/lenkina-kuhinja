@@ -197,7 +197,7 @@ function Pour({ step, onDone }: P<"pour">) {
     {hold && <Burst k={Math.floor(lvl / 6)} x={150} y={surfaceY} color={step.liquid} />}
     <MotionButton variant="ghost" size="game" aria-label="Sipaj" className="absolute z-20 touch-none text-[90px] leading-none" style={{ left: 160, top: 40, originX: 0.2, originY: 0.8 }}
       animate={{ rotate: hold ? -115 : 0, x: hold ? -30 : 0 }} transition={{ type: "spring", stiffness: 200, damping: 15 }}
-      onPointerDown={(e) => { (e.target as Element).releasePointerCapture?.(e.pointerId); if (!ok) setHold(true); }} onPointerUp={() => { setHold(false); if (lvl >= lo) setOk(true); }} onPointerLeave={() => { if (hold) { setHold(false); if (lvl >= lo) setOk(true); } }}><Item v={step.source} /></MotionButton>
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); if (!ok) setHold(true); }} onPointerUp={() => { setHold(false); if (lvl >= lo) setOk(true); }} onPointerCancel={() => setHold(false)}><Item v={step.source} /></MotionButton>
     <Hint show={lvl === 0 && !hold} anim={{ scale: [1, 0.8, 1] }} x={210} y={100} />
     <p className="absolute inset-x-0 bottom-1 text-center text-xs font-extrabold text-muted-foreground">{ok ? "Taman koliko treba! 👌" : lvl === 0 ? "Drži posudu da sipaš" : lvl < lo ? "Još malo… pusti u zelenoj zoni" : "Sada pusti!"}</p>
   </Stage>;
@@ -274,7 +274,7 @@ function Add({ step, onDone }: P<"add">) {
   useDoneOnce(placed.length === step.items.length, onDone, 900);
   const C = { x: W / 2, y: 160 };
   const drop = (i: number, cx: number, cy: number) => { const q = rel({ clientX: cx, clientY: cy }, ref); const dx = q.x - C.x, dy = q.y - C.y, d = Math.hypot(dx, dy);
-    if (d > 160) return false; const k = d > 85 ? 85 / d : 1; const pos = { x: dx * k, y: dy * k }; sfx2.splat(); setSplash({ k: splash.k + 1, x: C.x + pos.x, y: C.y + pos.y }); setPlaced((p) => [...p, { i, ...pos }]); return true; };
+    if (d > 160) return false; const k = d > 85 ? 85 / d : 1; const pos = { x: dx * k, y: dy * k }; sfx2.splat(); setSplash({ k: splash.k + 1, x: C.x + pos.x, y: C.y + pos.y }); setPlaced((p) => p.some((entry) => entry.i === i) ? p : [...p, { i, ...pos }]); return true; };
   return <Stage stageRef={ref}>
     <TopVessel kind={step.vessel} fill={step.fill} y={25} glow={step.vessel !== "bowl"}>
       {placed.map((p) => <motion.span key={p.i} className="absolute text-5xl" style={{ left: "50%", top: "50%" }} initial={{ x: p.x - 24, y: p.y - 120, scale: 1.6 }}
@@ -282,13 +282,13 @@ function Add({ step, onDone }: P<"add">) {
     </TopVessel>
     <Burst k={splash.k} x={splash.x} y={splash.y} color={step.fill ?? "var(--card)"} />
     <Shelf>{step.items.map((it, i) => placed.some((p) => p.i === i) ? <div key={i} className="h-16 w-16 rounded-2xl border-2 border-dashed border-border" /> :
-      <DragChip key={i} pulse={placed.length === 0 && i === 0} onDrop={(x, y) => drop(i, x, y)}><Item v={it} /></DragChip>)}</Shelf>
+      <DragChip key={i} tag={i} pulse={placed.length === 0 && i === 0} onDrop={(x, y) => drop(i, x, y)}><Item v={it} /></DragChip>)}</Shelf>
     <Hint show={placed.length === 0} anim={{ y: [0, -200], opacity: [1, 1, 0] }} x={W / 2} y={360}>👆</Hint>
   </Stage>;
 }
 
 /* ---------- FRY ---------- */
-type Piece = { x: number; y: number; a: number; b: number; side: 0 | 1 };
+type Piece = { i: number; x: number; y: number; a: number; b: number; side: 0 | 1 };
 function Fry({ step, onDone }: P<"fry">) {
   const ref = useRef<HTMLDivElement>(null); const [pieces, setPieces] = useState<Piece[]>([]);
   const allIn = pieces.length === step.count; const isDone = (p: Piece) => step.flip ? p.a >= 100 && p.b >= 100 : p.a >= 100;
@@ -299,7 +299,7 @@ function Fry({ step, onDone }: P<"fry">) {
   useEffect(() => { if (finished) stopSizzle(); }, [finished]);
   useEffect(() => { const t = setInterval(() => setPieces((ps) => ps.map((p) => p.side === 0 ? { ...p, a: Math.min(100, p.a + 1.6) } : { ...p, b: Math.min(100, p.b + 1.6) })), 100); return () => clearInterval(t); }, []);
   const C = { x: W / 2, y: 165 };
-  const drop = (cx: number, cy: number) => { const q = rel({ clientX: cx, clientY: cy }, ref); const dx = q.x - C.x, dy = q.y - C.y, d = Math.hypot(dx, dy); if (d > 170) return; const k = d > 80 ? 80 / d : 1; sfx2.splat(); setPieces((p) => [...p, { x: dx * k, y: dy * k, a: 0, b: 0, side: 0 }]); };
+  const drop = (i: number, cx: number, cy: number) => { const q = rel({ clientX: cx, clientY: cy }, ref); const dx = q.x - C.x, dy = q.y - C.y, d = Math.hypot(dx, dy); if (d > 170) return; const k = d > 80 ? 80 / d : 1; sfx2.splat(); setPieces((p) => p.some((entry) => entry.i === i) || p.length >= step.count ? p : [...p, { i, x: dx * k, y: dy * k, a: 0, b: 0, side: 0 }]); };
   const flip = (i: number) => setPieces((ps) => ps.map((p, j) => { if (j !== i || !step.flip || p.side === 1 || p.a < 100) return p; sfx2.flip(); return { ...p, side: 1 }; }));
   const kind = step.vessel;
   return <Stage stageRef={ref}>
@@ -315,7 +315,7 @@ function Fry({ step, onDone }: P<"fry">) {
         </MotionButton>; })}
     </TopVessel>
     {cooking && <Bubbles n={kind === "grill" ? 4 : 10} area={190} top={80} color={kind === "pot" ? "var(--card)" : "var(--f-oil)"} />}<Steam on={cooking} />
-    <Shelf>{Array.from({ length: step.count - pieces.length }).map((_, i) => <DragChip key={pieces.length + i} pulse={i === 0} onDrop={drop}><Item v={step.item} /></DragChip>)}
+    <Shelf>{Array.from({ length: step.count }).map((_, i) => pieces.some((p) => p.i === i) ? null : <DragChip key={i} tag={i} pulse={pieces.length === 0 && i === 0} onDrop={(x, y) => drop(i, x, y)}><Item v={step.item} /></DragChip>)}
       {allIn && <p className="font-extrabold text-muted-foreground">{finished ? "Savršeno pečeno! 😋" : step.flip ? "Kucni komad kad piše „Okreni!“" : "Sačekaj da porumeni…"}</p>}</Shelf>
     <Hint show={pieces.length === 0} anim={{ y: [0, -200], opacity: [1, 1, 0] }} x={W / 2} y={360} />
   </Stage>;
@@ -477,7 +477,7 @@ function Plate({ step, onDone }: P<"plate">) {
   const ref = useRef<HTMLDivElement>(null); const [placed, setPlaced] = useState<{ i: number; x: number; y: number }[]>([]); const [fin, setFin] = useState(false);
   useDoneOnce(fin, onDone, 500); const all = placed.length === step.items.length;
   const C = { x: W / 2, y: 170 }; const R = step.base === "tray" || step.base === "box" ? 125 : 115;
-  const drop = (i: number, cx: number, cy: number) => { const q = rel({ clientX: cx, clientY: cy }, ref); if (Math.abs(q.x - C.x) > R + 20 || Math.abs(q.y - C.y) > R + 20) return; sfx.pop(); setPlaced((p) => [...p, { i, x: Math.max(-R + 25, Math.min(R - 25, q.x - C.x)), y: Math.max(-R + 25, Math.min(R - 25, q.y - C.y)) }]); };
+  const drop = (i: number, cx: number, cy: number) => { const q = rel({ clientX: cx, clientY: cy }, ref); if (Math.abs(q.x - C.x) > R + 20 || Math.abs(q.y - C.y) > R + 20) return; sfx.pop(); setPlaced((p) => p.some((entry) => entry.i === i) ? p : [...p, { i, x: Math.max(-R + 25, Math.min(R - 25, q.x - C.x)), y: Math.max(-R + 25, Math.min(R - 25, q.y - C.y)) }]); };
   const b = step.base;
   return <Stage stageRef={ref}>
     <div className="absolute inset-x-2 top-4 h-[310px] rounded-[2rem] bg-wood/60" />
@@ -495,7 +495,7 @@ function Plate({ step, onDone }: P<"plate">) {
     </motion.div>
     {all && <Burst k={1} x={C.x} y={C.y} color="var(--primary)" />}
     <Shelf>{all ? <MotionButton variant="ghost" size="game" initial={{ scale: 0 }} animate={{ scale: 1 }} onClick={() => setFin(true)} className="rounded-full bg-primary px-6 py-3 font-display text-lg font-extrabold text-primary-foreground shadow-[0_5px_0_var(--primary-dark)]">Gotovo ✓</MotionButton>
-      : step.items.map((it, i) => placed.some((p) => p.i === i) ? null : <DragChip key={i} pulse={placed.length === 0 && i === 0} onDrop={(x, y) => drop(i, x, y)}><Item v={it} /></DragChip>)}</Shelf>
+      : step.items.map((it, i) => placed.some((p) => p.i === i) ? null : <DragChip key={i} tag={i} pulse={placed.length === 0 && i === 0} onDrop={(x, y) => drop(i, x, y)}><Item v={it} /></DragChip>)}</Shelf>
     <Hint show={placed.length === 0} anim={{ y: [0, -200], opacity: [1, 1, 0] }} x={W / 2} y={360} />
   </Stage>;
 }

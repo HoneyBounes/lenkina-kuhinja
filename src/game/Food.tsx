@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 const labels: Record<string, string> = {
-  noodles: "Taljatele", "🍝": "Taljatele bolonjeze", "🫙": "Tegla", "🫒": "Ulje",
+  noodles: "Taljatele", pasta: "Taljatele bolonjeze", mozzarella: "Mocarela", "🍝": "Taljatele bolonjeze", "🫙": "Tegla", "🫒": "Ulje",
   "🫑": "Paprika", "🫓": "Tortilja", "🫧": "Mehurići", brookie: "Brookie",
 };
 
@@ -10,12 +10,13 @@ export function Item({ v }: { v: string }) {
   let art: ReactNode;
   switch (v) {
     case "noodles":
+    case "pasta":
     case "🍝":
       art = <>
         {v === "🍝" && <ellipse cx="32" cy="37" rx="31" ry="25" fill="var(--paper)" stroke="var(--plate-rim)" strokeWidth="3" />}
         <ellipse cx="32" cy="35" rx="24" ry="19" fill="var(--f-dough)" />
         {[0, 1, 2, 3, 4].map((k) => <path key={k} d={`M11 ${23 + k * 6} q5 -6 10 0 t10 0 t10 0 t10 0`} stroke="var(--f-dough-dark)" strokeWidth="4" fill="none" strokeLinecap="round" />)}
-        {v === "🍝" && <><path d="M16 29 Q12 22 23 23 Q24 17 32 22 Q41 16 44 25 Q53 27 45 34 Q35 38 28 32 Q20 37 16 29" fill="var(--f-sauce)" />
+        {v !== "noodles" && <><path d="M16 29 Q12 22 23 23 Q24 17 32 22 Q41 16 44 25 Q53 27 45 34 Q35 38 28 32 Q20 37 16 29" fill="var(--f-sauce)" />
           {[20, 27, 37, 43].map((x, i) => <circle key={x} cx={x} cy={26 + i % 2 * 4} r="2.5" fill="var(--f-meat)" />)}
           <path d="M34 22 Q26 9 40 14 Q42 20 34 22 M36 20 Q45 10 49 17 Q46 24 36 20" fill="var(--f-lettuce)" />
           <path d="M24 24 l5 2 m5 2 l6 -2 m-7 6 l4 1" stroke="var(--f-cheese)" strokeWidth="2" strokeLinecap="round" /></>}
@@ -32,6 +33,9 @@ export function Item({ v }: { v: string }) {
       break;
     case "🫓":
       art = <><ellipse cx="32" cy="34" rx="29" ry="24" fill="var(--f-tortilla)" stroke="var(--f-dough-dark)" strokeWidth="2" />{[15, 26, 38, 48, 23, 42].map((x, i) => <ellipse key={i} cx={x} cy={23 + i % 3 * 10} rx="3" ry="2" fill="var(--f-golden)" />)}</>;
+      break;
+    case "mozzarella":
+      art = <><ellipse cx="32" cy="36" rx="27" ry="23" fill="var(--f-cream)" stroke="var(--f-dough)" strokeWidth="3" /><ellipse cx="32" cy="32" rx="23" ry="19" fill="var(--f-icing-white)" /><path d="M17 27 Q23 19 30 21 M41 31 q6 4 2 10" stroke="var(--f-dough)" strokeWidth="2" strokeLinecap="round" fill="none" /></>;
       break;
     case "🫧":
       art = <>{[[22, 33, 16], [47, 20, 11], [46, 48, 8]].map(([x, y, r], i) => <g key={i}><circle cx={x} cy={y} r={r} fill="var(--water)" fillOpacity=".3" stroke="var(--paper)" strokeWidth="2" /><path d={`M${(x ?? 0) - 5} ${(y ?? 0) - 5} q2 -3 5 -3`} stroke="var(--paper)" fill="none" strokeWidth="2" /></g>)}</>;
