@@ -159,8 +159,14 @@
 
 .kitchen-bg {
   background-color: var(--background);
-  background-image: linear-gradient(var(--tile) 2px, transparent 2px), linear-gradient(90deg, var(--tile) 2px, transparent 2px);
-  background-size: 40px 40px;
+  background-image:
+    radial-gradient(ellipse 120% 45% at 50% -5%, color-mix(in oklab, var(--oil) 45%, transparent), transparent 70%),
+    linear-gradient(to top, var(--wood-dark) 0 10px, var(--wood) 10px 70px, transparent 70px),
+    radial-gradient(circle at 12px 12px, color-mix(in oklab, var(--primary) 14%, transparent) 3px, transparent 4px),
+    linear-gradient(var(--tile) 2px, transparent 2px), linear-gradient(90deg, var(--tile) 2px, transparent 2px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px, 40px 40px;
+  background-attachment: local;
+  box-shadow: inset 0 0 80px -20px color-mix(in oklab, var(--wood-dark) 45%, transparent);
 }
 
 @layer base {

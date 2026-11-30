@@ -45,3 +45,22 @@ export const sfx2 = {
   splat: () => { noise(0.1, 700, 0.25); tone(160, 0.1, "sine", 0.15); },
   wrong: () => tone(200, 0.15, "sawtooth", 0.08),
 };
+// Nežna lo-fi muzika generisana u pregledaču, bez spoljnih fajlova.
+let musicTimer: ReturnType<typeof setInterval> | null = null;
+let musicStep = 0;
+const CHORDS = [[262, 330, 392, 494], [220, 262, 330, 392], [175, 220, 262, 330], [196, 247, 294, 349]];
+const MELODY = [659, 0, 587, 523, 0, 494, 523, 0, 440, 0, 494, 523, 587, 0, 523, 0];
+function musicTick() {
+  const c = CHORDS[Math.floor(musicStep / 8) % CHORDS.length] ?? CHORDS[0]!;
+  if (musicStep % 8 === 0) c.forEach((f, i) => tone(f, 2.6, "sine", 0.035, i * 0.04));
+  if (musicStep % 4 === 0) tone((c[0] ?? 262) / 2, 0.9, "triangle", 0.06);
+  const m = MELODY[musicStep % MELODY.length] ?? 0;
+  if (m && musicStep % 2 === 0) tone(m, 0.45, "triangle", 0.03);
+  musicStep++;
+}
+export function loadMusic() { return localStorage.getItem("kuhinjica-music") !== "0"; }
+export function setMusic(on: boolean) {
+  localStorage.setItem("kuhinjica-music", on ? "1" : "0");
+  if (on && !musicTimer) { musicStep = 0; musicTick(); musicTimer = setInterval(musicTick, 340); }
+  if (!on && musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+}

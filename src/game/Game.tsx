@@ -6,7 +6,7 @@ import { Item } from "./Food";
 import { Button } from "@/components/ui/button";
 import { StepView } from "./Steps";
 import { loadMedals, saveMedal } from "./progress";
-import { loadMuted, setMuted, sfx, stopSizzle } from "./audio";
+import { loadMuted, setMuted, sfx, stopSizzle, loadMusic, setMusic } from "./audio";
 
 type Screen = { s: "menu" } | { s: "book" } | { s: "cook"; r: Recipe } | { s: "final" };
 const FINAL = "Nije važno koliko je sve savršeno ispalo. Najlepše je to što si sve ovo pravila sa ljubavlju. Hvala ti za svaki zalogaj, svaki trud i svaki trenutak. ❤️";
@@ -18,12 +18,23 @@ export function Game() {
   const [screen, setScreen] = useState<Screen>({ s: "menu" });
   const [medals, setMedals] = useState<string[]>([]);
   const [muted, setM] = useState(false);
-  useEffect(() => { setMedals(loadMedals()); setM(loadMuted()); }, []);
+  const [music, setMu] = useState(false);
+  const [wantMusic, setWant] = useState(true);
+  useEffect(() => { setMedals(loadMedals()); setM(loadMuted()); setWant(loadMusic()); }, []);
+  useEffect(() => {
+    if (!wantMusic || music) return;
+    const start = () => { setMusic(true); setMu(true); };
+    window.addEventListener("pointerdown", start, { once: true });
+    return () => window.removeEventListener("pointerdown", start);
+  }, [wantMusic, music]);
+  const toggleMusic = () => { const on = !music; setMusic(on); setMu(on); setWant(on); };
   const all = medals.length >= RECIPES.length;
   return (
     <main className="kitchen-bg relative mx-auto flex min-h-screen max-w-md flex-col overflow-hidden">
       <Button variant="ghost" size="game" aria-label={muted ? "Uključi zvuk" : "Isključi zvuk"} onClick={() => { setMuted(!muted); setM(!muted); }}
         className="absolute right-3 top-3 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-card text-xl shadow">{muted ? "🔇" : "🔊"}</Button>
+      <Button variant="ghost" size="game" aria-label={music ? "Isključi muziku" : "Uključi muziku"} onClick={(e) => { e.stopPropagation(); toggleMusic(); }} onPointerDown={(e) => e.stopPropagation()}
+        className={`absolute right-3 top-16 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-card text-xl shadow ${music ? "" : "opacity-50"}`}>🎵</Button>
       <AnimatePresence mode="wait">
         <motion.div key={screen.s + (screen.s === "cook" ? screen.r.id : "")} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="flex flex-1 flex-col">
           {screen.s === "menu" && (() => { const next = RECIPES.find((r) => !medals.includes(r.id)) ?? RECIPES[0]; if (!next) return null; return (
