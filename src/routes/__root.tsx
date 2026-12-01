@@ -81,9 +81,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Naša kuhinjica" },
+      { title: "Lenkina kuhinja" },
       { name: "description", content: "Ušuškana igra kuvanja." },
-      { property: "og:title", content: "Naša kuhinjica" },
+      { property: "og:title", content: "Lenkina kuhinja" },
       { property: "og:description", content: "Ušuškana igra kuvanja." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

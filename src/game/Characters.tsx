@@ -25,7 +25,7 @@ function Blob({ size, hair, eye, love, accessory }: { size: number; hair: React.
 export function Chef({ size = 140, love }: { size?: number; love?: boolean | undefined }) {
   return <Blob size={size} eye="var(--eye-blue)" love={love}
     hair={<><path d="M100 24 C38 24 18 80 22 125 C24 148 30 160 40 162 C44 140 42 110 50 86 C70 76 130 76 150 86 C158 110 156 140 160 162 C170 160 176 148 178 125 C182 80 162 24 100 24Z" fill="var(--hair-red)" /><path d="M52 84 C70 60 90 70 100 78 C110 66 132 62 148 84 C130 74 112 80 100 86 C88 78 70 76 52 84Z" fill="var(--hair-red)" /></>}
-    accessory={<><rect x="0" y="150" width="200" height="60" fill="var(--sweater)" /><path d="M64 146 h72 v8 q20 2 50 0 V200 H14 V154 q30 2 50 0z" fill="var(--apron)" /><path d="M72 146 L58 118 M128 146 L142 118" stroke="var(--apron)" strokeWidth="5" /><rect x="86" y="160" width="28" height="14" rx="4" fill="var(--paper)" opacity=".7" /></>} />;
+    accessory={<><rect x="0" y="150" width="200" height="60" fill="var(--sweater)" /><path d="M40 158 Q100 168 160 158 V200 H40Z" fill="var(--apron)" /><rect x="86" y="160" width="28" height="14" rx="4" fill="var(--paper)" opacity=".7" /></>} />;
 }
 export function Boyfriend({ size = 140, love }: { size?: number; love?: boolean | undefined }) {
   return <Blob size={size} eye="var(--eye-brown)" love={love}

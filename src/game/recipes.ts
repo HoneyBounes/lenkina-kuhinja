@@ -8,7 +8,7 @@ export type Layer = {
 };
 export type Step =
   | { kind: "wash"; text: string; items: string[] }
-  | { kind: "cut"; text: string; items: string[]; cuts: number; dough?: string }
+  | { kind: "cut"; text: string; items: string[]; cuts: number; dough?: string; pattern?: "wedge" | "grid" }
   | {
       kind: "stir";
       text: string;
@@ -97,7 +97,7 @@ export const RECIPES: Recipe[] = [
       { kind: "wash", text: "Operi povrće pod vodom", items: ["🍅", "🥕", "🍅"] },
       {
         kind: "multi",
-        text: "Iseckaj povrće — ti biraš redosled",
+        text: "Iseckaj povrće, ti biraš redosled",
         tasks: [
           { kind: "cut", text: "Iseckaj luk i šargarepu", items: ["🧅", "🥕"], cuts: 5 },
           { kind: "cut", text: "Iseckaj paradajz", items: ["🍅", "🍅"], cuts: 4 },
@@ -207,7 +207,7 @@ export const RECIPES: Recipe[] = [
       },
       {
         kind: "multi",
-        text: "Pripremi povrće — ti biraš redosled",
+        text: "Pripremi povrće, ti biraš redosled",
         tasks: [
           { kind: "cut", text: "Iseckaj papriku i paradajz", items: ["🫑", "🍅"], cuts: 5 },
           { kind: "cut", text: "Iseckaj salatu", items: ["🥬"], cuts: 6 },
@@ -318,13 +318,14 @@ export const RECIPES: Recipe[] = [
       { kind: "knead", text: "Umesi glatko testo", dough: c("dough"), presses: 12 },
       { kind: "bake", text: "Ostavi testo da naraste na toplom", items: ["⚪"], rise: true },
       { kind: "roll", text: "Razvij testo oklagijom", dough: c("dough"), shape: "circle" },
-      { kind: "cut", text: "Iseci testo na trouglove", items: [], dough: c("dough"), cuts: 6 },
+      { kind: "cut", text: "Iseci testo na trouglove", items: [], dough: c("dough"), cuts: 4, pattern: "wedge" },
       { kind: "fold", text: "Uvij kiflice", base: c("dough"), fill: ["🧀"], folds: 3 },
+      { kind: "bake", text: "Peci kiflice u rerni", items: ["🥐", "🥐", "🥐", "🥐", "🥐", "🥐"] },
       {
         kind: "multi",
         text: "Premaži i pospi kiflice",
         tasks: [
-          { kind: "spread", text: "Premaži kiflice jajetom", base: c("dough"), sauce: c("golden") },
+          { kind: "spread", text: "Premaži kiflice jajetom", base: c("golden"), sauce: c("cheese") },
           {
             kind: "season",
             text: "Pospi susam",
@@ -335,7 +336,6 @@ export const RECIPES: Recipe[] = [
           },
         ],
       },
-      { kind: "bake", text: "Peci kiflice u rerni", items: ["🥐", "🥐", "🥐", "🥐", "🥐", "🥐"] },
       { kind: "plate", text: "Posluži kiflice", items: ["🥐", "🥐", "🥐", "🥐", "🥛"] },
     ],
   },
@@ -410,7 +410,7 @@ export const RECIPES: Recipe[] = [
     id: "brookie",
     name: "Brookie",
     emoji: "🍫",
-    desc: "Pola braunijs, pola keks — sve ljubav",
+    desc: "Pola braunijs, pola keks, sve ljubav",
     dish: ["🍫", "🍪", "🥛"],
     steps: [
       {
@@ -462,7 +462,7 @@ export const RECIPES: Recipe[] = [
       },
       {
         kind: "multi",
-        text: "Braunijs i keks — ti biraš redosled",
+        text: "Braunijs i keks, ti biraš redosled",
         tasks: [
           { kind: "knead", text: "Umesi komadiće čokolade u testo", dough: c("dough"), presses: 8 },
           {
@@ -482,7 +482,7 @@ export const RECIPES: Recipe[] = [
         baseColor: c("choc"),
       },
       { kind: "bake", text: "Peci brookie", items: ["🍪", "🍪", "🍪", "🍪"] },
-      { kind: "cut", text: "Iseci brookie na kocke", items: [], dough: c("choc"), cuts: 5 },
+      { kind: "cut", text: "Iseci brookie na kocke", items: [], dough: c("choc"), cuts: 4, pattern: "grid" },
       { kind: "plate", text: "Posluži sa mlekom", items: ["🍫", "🍫", "🍪", "🥛"] },
     ],
   },
@@ -545,7 +545,7 @@ export const RECIPES: Recipe[] = [
         baseColor: c("sauce"),
       },
       { kind: "bake", text: "Peci picu", items: ["🍕"] },
-      { kind: "cut", text: "Iseci picu na parčad", items: ["🍕"], cuts: 4 },
+      { kind: "cut", text: "Iseci picu na parčad", items: ["🍕"], cuts: 4, pattern: "wedge" },
     ],
   },
   {

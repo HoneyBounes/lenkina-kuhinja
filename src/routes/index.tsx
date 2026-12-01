@@ -4,9 +4,9 @@ import { Game } from "@/game/Game";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Naša kuhinjica — igra kuvanja" },
+      { title: "Lenkina kuhinja, igra kuvanja" },
       { name: "description", content: "Ušuškana igra kuvanja sa osam recepata, medaljama i posebnom porukom." },
-      { property: "og:title", content: "Naša kuhinjica" },
+      { property: "og:title", content: "Lenkina kuhinja" },
       { property: "og:description", content: "Ušuškana igra kuvanja sa osam recepata i medaljama." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
