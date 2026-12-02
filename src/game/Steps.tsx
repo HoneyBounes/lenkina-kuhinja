@@ -4,6 +4,7 @@ import { STEP_ICON, type Step, type Layer } from "./recipes";
 import { Item } from "./Food";
 import { Button } from "@/components/ui/button";
 import { sfx, sfx2, startSizzle, stopSizzle } from "./audio";
+import { haptic } from "./haptics";
 
 const MotionButton = motion.create(Button);
 
@@ -74,12 +75,18 @@ function Bubbles({ n = 8, color = "var(--card)", area = 200, top = 40 }: { n?: n
     animate={{ scale: [0, 1, 1.2], opacity: [0, 0.9, 0] }} transition={{ repeat: Infinity, duration: 1 + rnd(i + 3), delay: rnd(i + 5) }} />)}</>;
 }
 function Steam({ on }: { on: boolean }) {
-  return <AnimatePresence>{on && [0, 1, 2].map((i) => <motion.span key={i} exit={{ opacity: 0 }} className="pointer-events-none absolute z-30 text-3xl" style={{ left: 110 + i * 50, top: 40 }}
-    animate={{ y: [40, -30], opacity: [0, 0.8, 0], scale: [0.6, 1.4] }} transition={{ repeat: Infinity, duration: 2, delay: i * 0.6 }}><Item v="💨" /></motion.span>)}</AnimatePresence>;
+  return <AnimatePresence>{on && [0, 1, 2].map((i) => <motion.span key={i} aria-hidden="true" exit={{ opacity: 0 }} className="pointer-events-none absolute z-30 h-12 w-3 rounded-full bg-card/70 blur-[2px]" style={{ left: 118 + i * 48, top: 45 }}
+    animate={{ y: [35, -35], x: [0, i % 2 ? 10 : -10, 0], opacity: [0, 0.75, 0], scale: [0.65, 1.25] }} transition={{ repeat: Infinity, duration: 2.4, delay: i * 0.65, ease: "easeOut" }} />)}</AnimatePresence>;
 }
 function Burst({ k, x, y, color = "var(--card)" }: { k: number; x: number; y: number; color?: string | undefined }) {
   return <>{k > 0 && Array.from({ length: 6 }).map((_, i) => <motion.span key={`${k}-${i}`} className="pointer-events-none absolute z-30 h-2.5 w-2.5 rounded-full" style={{ left: x, top: y, background: color }}
     initial={{ x: 0, y: 0, opacity: 1 }} animate={{ x: Math.cos(i) * 50, y: Math.sin(i * 2) * 40 - 10, opacity: 0, scale: 0.4 }} transition={{ duration: 0.5 }} />)}</>;
+}
+function CutSparkles({ k, x, y }: { k: number; x: number; y: number }) {
+  return <>{k > 0 && Array.from({ length: 4 }).map((_, i) => <motion.span key={`cut-${k}-${i}`} aria-hidden="true" className="pointer-events-none absolute z-40 text-xl"
+    style={{ left: x, top: y }} initial={{ x: 0, y: 0, opacity: 0, scale: 0.3 }}
+    animate={{ x: (i - 1.5) * 25, y: -25 - (i % 2) * 25, opacity: [0, 1, 0], scale: [0.3, 1, 0.5], rotate: i * 70 }}
+    transition={{ duration: 0.65, delay: i * 0.04 }}>✨</motion.span>)}</>;
 }
 
 /* ---------- WASH ---------- */
@@ -114,7 +121,7 @@ function Cut({ step, onDone }: P<"cut">) {
   const finished = idx >= items.length; useDoneOnce(finished, onDone, 500);
   const item = items[Math.min(idx, items.length - 1)] ?? "dough";
   const doCut = (x: number) => {
-    if (busy.current || finished) return; sfx2.slice(); const n = k + 1; setK(n); setFlash({ x, n });
+    if (busy.current || finished) return; sfx2.slice(); haptic("cut"); const n = k + 1; setK(n); setFlash({ x, n });
     if (n >= step.cuts) { busy.current = true; setTimeout(() => { setPile((p) => [...p, item]); setK(0); setIdx((i) => i + 1); busy.current = false; }, 700); }
   };
   const strips = step.pattern ? 1 : k + 1; const IW = 200; const pat = step.pattern;
@@ -149,7 +156,8 @@ function Cut({ step, onDone }: P<"cut">) {
     </motion.div>}
     {flash && <motion.div key={flash.n + "-" + idx} className="pointer-events-none absolute z-20 w-1 rounded-full bg-card" style={{ left: flash.x, top: 90, height: 220 }} initial={{ opacity: 1, scaleY: 0 }} animate={{ opacity: 0, scaleY: 1 }} transition={{ duration: 0.35 }} />}
     {flash && <Burst k={flash.n + idx * 20} x={flash.x} y={200} color={item === "dough" ? step.dough : "var(--f-tomato)"} />}
-    <motion.div className="pointer-events-none absolute z-30 text-7xl" animate={pt ? { left: pt.x - 20, top: pt.y - 70, rotate: -100 } : { left: 260, top: 40, rotate: -60 }} transition={{ type: "spring", stiffness: 600, damping: 30 }}><Item v="🔪" /></motion.div>
+    {flash && <CutSparkles k={flash.n + idx * 20} x={flash.x} y={185} />}
+    <motion.div className="pointer-events-none absolute z-30 text-7xl" animate={pt ? { left: pt.x - 20, top: pt.y - 70, rotate: -100 } : { left: 260, top: 40, rotate: -60 }} transition={{ type: "spring", stiffness: 600, damping: 30 }}>🔪</motion.div>
     <Hint show={k === 0 && idx === 0 && !pt} anim={{ y: [-70, 70], opacity: [1, 1, 0] }} y={200} />
     <Bar p={(idx + k / step.cuts) / items.length} label={finished ? "Iseckano!" : `Prevuci nožem odozgo nadole · ${step.cuts - k}`} />
   </Stage>;
@@ -198,9 +206,11 @@ function Pour({ step, onDone }: P<"pour">) {
     <AnimatePresence>{hold && <motion.div key="stream" initial={{ scaleY: 0, opacity: 0.6 }} animate={{ scaleY: 1, opacity: 1 }} exit={{ scaleY: 0, opacity: 0, originY: 1 }} transition={{ delay: 0.25, duration: 0.25, ease: "easeOut" }}
       className="absolute origin-top rounded-b-full" style={{ left: spout.x - 4, top: spout.y, width: 8, height: Math.max(10, surfaceY - spout.y), background: `linear-gradient(90deg, ${step.liquid}, color-mix(in oklab, ${step.liquid} 70%, var(--paper)), ${step.liquid})` }} />}</AnimatePresence>
     {hold && [0, 1, 2].map((k) => <motion.span key={k} className="pointer-events-none absolute h-3 w-8 rounded-full border-2" style={{ left: spout.x - 16, top: surfaceY - 6, borderColor: step.liquid }} animate={{ scale: [0.4, 1.8], opacity: [0.9, 0] }} transition={{ repeat: Infinity, duration: 0.9, delay: 0.3 + k * 0.3, ease: "easeOut" }} />)}
-    <MotionButton variant="ghost" size="game" aria-label="Sipaj" className="absolute z-20 touch-none p-0 text-[96px] leading-none" style={{ left: 156, top: 30, originX: 0.15, originY: 0.25 }}
+    <motion.div role="button" tabIndex={0} aria-label="Sipaj" className="absolute z-20 cursor-pointer touch-none select-none bg-transparent p-0 text-[96px] leading-none" style={{ left: 156, top: 30, originX: 0.15, originY: 0.25 }}
       animate={{ rotate: hold ? -118 : 0, x: hold ? -14 : 0, y: hold ? 20 : 0 }} transition={{ type: "spring", stiffness: 90, damping: 16 }}
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); if (!ok) setHold(true); }} onPointerUp={() => { setHold(false); if (lvl >= lo) setOk(true); }} onPointerCancel={() => setHold(false)}><Item v={step.source} /></MotionButton>
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); if (!ok) setHold(true); }} onPointerUp={() => { setHold(false); if (lvl >= lo) setOk(true); }} onPointerCancel={() => setHold(false)}
+      onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && !ok) { e.preventDefault(); setHold(true); } }}
+      onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { setHold(false); if (lvl >= lo) setOk(true); } }}><Item v={step.source} /></motion.div>
     <Hint show={lvl === 0 && !hold} anim={{ scale: [1, 0.8, 1] }} x={210} y={100} />
     <p className="absolute inset-x-0 bottom-1 text-center text-xs font-extrabold text-muted-foreground">{ok ? "Taman koliko treba!" : lvl === 0 ? "Drži flašicu da sipaš" : lvl < lo ? "Još malo…" : "Dovoljno je, pusti!"}</p>
   </Stage>;
@@ -208,10 +218,11 @@ function Pour({ step, onDone }: P<"pour">) {
 
 /* ---------- ROLL ---------- */
 function Roll({ step, onDone }: P<"roll">) {
-  const ref = useRef<HTMLDivElement>(null); const [w, setW] = useState(110); const [h, setH] = useState(100); const [pt, setPt] = useState<Pt | null>(null); const [horiz, setHoriz] = useState(true); const last = useRef<Pt | null>(null);
+  const ref = useRef<HTMLDivElement>(null); const [w, setW] = useState(110); const [h, setH] = useState(100); const [pt, setPt] = useState<Pt | null>(null); const [horiz, setHoriz] = useState(true); const last = useRef<Pt | null>(null); const travel = useRef(0);
   const tw = step.shape === "rect" ? 290 : 250, th = step.shape === "rect" ? 220 : 250; const doneW = w >= tw, doneH = h >= th; useDoneOnce(doneW && doneH, onDone);
-  return <Stage stageRef={ref} onPointerDown={(e) => { ref.current?.setPointerCapture(e.pointerId); last.current = rel(e, ref); setPt(last.current); }}
+  return <Stage stageRef={ref} onPointerDown={(e) => { ref.current?.setPointerCapture(e.pointerId); last.current = rel(e, ref); travel.current = 0; setPt(last.current); }}
     onPointerMove={(e) => { const l = last.current; if (!l) return; const q = rel(e, ref); setPt(q); const dx = Math.abs(q.x - l.x), dy = Math.abs(q.y - l.y); last.current = q;
+      travel.current += dx + dy; if (travel.current >= 80) { haptic("roll"); travel.current = 0; }
       if (dx > dy) { setHoriz(true); setW((v) => Math.min(tw, v + dx * 0.12)); } else { setHoriz(false); setH((v) => Math.min(th, v + dy * 0.12)); } if (Math.random() < 0.05) sfx.swish(); }}
     onPointerUp={() => { last.current = null; setPt(null); }}>
     <Board />
@@ -303,7 +314,7 @@ function Fry({ step, onDone }: P<"fry">) {
   useEffect(() => { const t = setInterval(() => setPieces((ps) => ps.map((p) => p.side === 0 ? { ...p, a: Math.min(100, p.a + 1.6) } : { ...p, b: Math.min(100, p.b + 1.6) })), 100); return () => clearInterval(t); }, []);
   const C = { x: W / 2, y: 165 };
   const drop = (i: number, cx: number, cy: number) => { const q = rel({ clientX: cx, clientY: cy }, ref); const dx = q.x - C.x, dy = q.y - C.y, d = Math.hypot(dx, dy); if (d > 170) return; const k = d > 80 ? 80 / d : 1; sfx2.splat(); setPieces((p) => p.some((entry) => entry.i === i) || p.length >= step.count ? p : [...p, { i, x: dx * k, y: dy * k, a: 0, b: 0, side: 0 }]); };
-  const flip = (i: number) => setPieces((ps) => ps.map((p, j) => { if (j !== i || !step.flip || p.side === 1 || p.a < 100) return p; sfx2.flip(); return { ...p, side: 1 }; }));
+  const flip = (i: number) => { const p = pieces[i]; if (!p || !step.flip || p.side === 1 || p.a < 100) return; sfx2.flip(); haptic("flip"); setPieces((ps) => ps.map((piece, j) => j === i ? { ...piece, side: 1 } : piece)); };
   const kind = step.vessel;
   return <Stage stageRef={ref}>
     <TopVessel kind={kind} y={30} glow={pieces.length > 0} fill={kind === "pot" ? "var(--f-water)" : kind === "pan" ? "color-mix(in oklab, var(--f-oil) 40%, var(--pan))" : undefined}>
@@ -366,7 +377,8 @@ function Bake({ step, onDone }: P<"bake">) {
     {phase === 2 && <Bar p={f} label={step.rise ? "Testo raste…" : "Peče se…"} />}
     {phase === 3 && <MotionButton variant="ghost" size="game" initial={{ scale: 0 }} animate={{ scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 0.8 }} onClick={() => { sfx.pop(); setPhase(4); }}
       className="absolute bottom-10 left-1/2 -translate-x-1/2 rounded-full bg-primary px-6 py-3 font-display text-lg font-extrabold text-primary-foreground shadow-[0_5px_0_var(--primary-dark)]">Otvori rernu</MotionButton>}
-    {phase === 4 && <motion.div className="absolute left-1/2 top-[290px] -translate-x-1/2" initial={{ y: -150, scale: 0.8 }} animate={{ y: 0, scale: 1 }}>{tray()}<Steam on /></motion.div>}
+    {phase === 4 && <motion.div className="absolute left-1/2 top-[290px] -translate-x-1/2" initial={{ y: -150, scale: 0.8 }} animate={{ y: 0, scale: 1 }}>{tray()}</motion.div>}
+    <Steam on={phase >= 2} />
   </Stage>;
 }
 

@@ -121,7 +121,14 @@ function Cook({ recipe, onExit, onWin, onNext, medals }: { recipe: Recipe; onExi
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <div className="flex items-end"><Boyfriend size={150} love /></div>
+          <div className="relative flex items-end px-14">
+            <Boyfriend size={150} love />
+            <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+              {Array.from({ length: 6 }).map((_, k) => <motion.span key={k} className="absolute text-2xl" style={{ left: `${8 + k * 17}%`, top: `${12 + (k % 3) * 18}%` }}
+                initial={{ opacity: 0, y: 25, scale: 0.4 }} animate={{ opacity: [0, 1, 0], y: -65, scale: [0.4, 1.15, 0.8], rotate: k % 2 ? 12 : -12 }}
+                transition={{ repeat: Infinity, duration: 2.1, delay: k * 0.28, ease: "easeOut" }}><Item v={k % 3 === 0 ? "✨" : "❤"} /></motion.span>)}
+            </div>
+          </div>
           <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", bounce: 0.4 }} className="relative rounded-[2.5rem] bg-card p-4 shadow-xl [background-image:repeating-linear-gradient(45deg,color-mix(in_oklab,var(--primary)_12%,transparent)_0_14px,transparent_14px_28px)]">
             <div className="relative flex h-52 w-52 items-center justify-center rounded-full border-[14px] border-plate-rim bg-paper shadow-[inset_0_6px_14px_-6px_var(--ink),0_10px_20px_-8px_var(--ink)]">
               <span className={`${recipe.id === "taljatele" ? "text-[128px]" : "text-[88px]"} leading-none drop-shadow-lg`}><Item v={recipe.id === "brookie" ? "brookie" : recipe.id === "taljatele" ? "pasta" : recipe.dish[0] ?? ""} /></span>
