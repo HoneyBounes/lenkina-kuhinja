@@ -33,7 +33,7 @@ export type Step =
       flip: boolean;
     }
   | { kind: "bake"; text: string; items: string[]; rise?: boolean }
-  | { kind: "assemble"; text: string; layers: Layer[] }
+  | { kind: "assemble"; text: string; layers: Layer[]; icon?: string }
   | { kind: "cutter"; text: string; dough: string; shapes: string[]; count: number }
   | { kind: "spread"; text: string; base: string; sauce: string; square?: boolean }
   | {
@@ -620,6 +620,110 @@ export const RECIPES: Recipe[] = [
         items: ["🍗", "🍗", "🍗", "🍟", "🍟", "🥫"],
         base: "box",
       },
+    ],
+  },
+  {
+    id: "burek",
+    name: "Burek sa mesom",
+    emoji: "burek",
+    desc: "Hrskave kore i sočan fil od mesa",
+    dish: ["burek", "🥛", "🌿"],
+    steps: [
+      {
+        kind: "multi",
+        text: "Pripremi luk i meso, ti biraš redosled",
+        tasks: [
+          { kind: "cut", text: "Sitno iseckaj luk", items: ["🧅", "🧅"], cuts: 5 },
+          { kind: "season", text: "Začini mleveno meso", shaker: "🧂", grain: c("flour"), base: ["🥩", "🥩"], count: 14 },
+        ],
+      },
+      { kind: "add", text: "Pomešaj meso, luk i jaje", vessel: "bowl", items: ["🥩", "🥩", "🧅", "🧅", "🥚"] },
+      { kind: "stir", text: "Umesi fil od mesa", vessel: "bowl", items: ["🥩", "🧅", "🥚", "🥩"], from: c("meat-raw"), to: c("meat"), rounds: 3 },
+      { kind: "pour", text: "Sipaj ulje u tiganj", source: "🫒", liquid: c("oil"), vessel: "pan" },
+      { kind: "fry", text: "Proprži fil od mesa", vessel: "pan", item: "🥩", count: 3, flip: false },
+      { kind: "roll", text: "Razvuci kore u pravougaonik", dough: c("dough"), shape: "rect" },
+      { kind: "spread", text: "Premaži kore uljem", base: c("dough"), sauce: c("oil"), square: true },
+      { kind: "plate", text: "Rasporedi meso po korama", items: ["🥩", "🥩", "🥩", "🧅", "🧅"], base: "tray", baseColor: c("dough") },
+      { kind: "fold", text: "Uvij burek", base: c("dough"), fill: ["🥩", "🧅"], folds: 3 },
+      { kind: "spread", text: "Premaži burek jajetom", base: c("golden"), sauce: c("cheese") },
+      { kind: "bake", text: "Peci burek do zlatne boje", items: ["burek"] },
+      { kind: "cut", text: "Iseci burek na parčad", items: [], dough: c("golden"), cuts: 4, pattern: "wedge" },
+      { kind: "plate", text: "Posluži burek sa jogurtom", items: ["burek", "burek", "🥛", "🌿"] },
+    ],
+  },
+  {
+    id: "pops",
+    name: "Kuglice na štapiću",
+    emoji: "pops",
+    desc: "Čokoladne kuglice sa šarenim ukrasima",
+    dish: ["pops", "pops", "🍬"],
+    steps: [
+      { kind: "pour", text: "Sipaj mleko u činiju", source: "🥛", liquid: c("milk"), vessel: "bowl" },
+      { kind: "add", text: "Dodaj brašno, čokoladu, jaje i puter", vessel: "bowl", items: ["🌾", "🌾", "🍫", "🥚", "🧈", "🍬"], fill: c("milk") },
+      { kind: "stir", text: "Umuti smesu za kolač", vessel: "bowl", items: ["🌾", "🍫", "🥚", "🧈"], from: c("milk"), to: c("choc"), rounds: 4 },
+      { kind: "bake", text: "Ispeci mekan kolač", items: ["🎂"] },
+      {
+        kind: "multi",
+        text: "Pripremi kolač i glazuru",
+        tasks: [
+          { kind: "knead", text: "Izmrvicej kolač i umesi kuglice", dough: c("choc"), presses: 12 },
+          { kind: "stir", text: "Otopi čokoladu za glazuru", vessel: "pot", items: ["🍫", "🍫", "🧈"], from: c("milk"), to: c("choc"), rounds: 3 },
+        ],
+      },
+      { kind: "cutter", text: "Oblikuj jednake kuglice", dough: c("choc"), shapes: ["cake-ball"], count: 6 },
+      { kind: "plate", text: "Složi kuglice na pleh", items: ["cake-ball", "cake-ball", "cake-ball", "cake-ball", "cake-ball", "cake-ball"], base: "tray", baseColor: "var(--paper)" },
+      {
+        kind: "decorate",
+        text: "Ukrasi kuglice na štapiću",
+        cookies: ["pops", "pops", "pops"],
+        toppings: [{ color: c("icing-pink") }, { color: c("icing-white") }, { color: c("icing-green") }, { e: "✨" }, { e: "🍬" }],
+        count: 18,
+      },
+      { kind: "plate", text: "Posluži kuglice na štapiću", items: ["pops", "pops", "pops", "🍬", "🍬"] },
+    ],
+  },
+  {
+    id: "lazanje",
+    name: "Lazanje",
+    emoji: "lazanje",
+    desc: "Slojevi testa, mesnog sosa i bešamela",
+    dish: ["lazanje", "🌿", "🧀"],
+    steps: [
+      { kind: "wash", text: "Operi povrće za sos", items: ["🍅", "🥕", "🧅"] },
+      {
+        kind: "multi",
+        text: "Iseckaj povrće, ti biraš redosled",
+        tasks: [
+          { kind: "cut", text: "Iseckaj luk i šargarepu", items: ["🧅", "🥕"], cuts: 5 },
+          { kind: "cut", text: "Iseckaj paradajz", items: ["🍅", "🍅"], cuts: 4 },
+        ],
+      },
+      { kind: "pour", text: "Sipaj ulje u tiganj", source: "🫒", liquid: c("oil"), vessel: "pan" },
+      { kind: "add", text: "Dodaj meso i povrće", vessel: "pan", items: ["🥩", "🥩", "🧅", "🥕", "🍅"], fill: c("oil") },
+      { kind: "stir", text: "Proprži meso i povrće", vessel: "pan", items: ["🥩", "🧅", "🥕", "🍅"], from: c("meat-raw"), to: c("meat"), rounds: 4 },
+      { kind: "pour", text: "Dodaj paradajz sos", source: "🫙", liquid: c("sauce"), vessel: "pan" },
+      { kind: "stir", text: "Kuvaj mesni sos", vessel: "pan", items: ["🥩", "🍅", "🌿", "🥕"], from: c("meat"), to: c("sauce"), rounds: 4 },
+      { kind: "pour", text: "Sipaj mleko za bešamel", source: "🥛", liquid: c("milk"), vessel: "pot" },
+      { kind: "add", text: "Dodaj puter i brašno", vessel: "pot", items: ["🧈", "🌾", "🌾"], fill: c("milk") },
+      { kind: "stir", text: "Mešaj kremasti bešamel", vessel: "pot", items: ["🧈", "🌾", "🧀"], from: c("milk"), to: c("cream"), rounds: 4 },
+      {
+        kind: "assemble",
+        text: "Složi lazanje redom",
+        icon: "lazanje",
+        layers: [
+          { name: "sheet", color: c("dough"), h: 12, shape: "flat" },
+          { name: "🥩", color: c("sauce"), h: 24, shape: "patty" },
+          { name: "🥛", color: c("cream"), h: 10, shape: "sauce" },
+          { name: "sheet", color: c("dough"), h: 12, shape: "flat" },
+          { name: "🥩", color: c("sauce"), h: 24, shape: "patty" },
+          { name: "🥛", color: c("cream"), h: 10, shape: "sauce" },
+          { name: "sheet", color: c("dough"), h: 12, shape: "flat" },
+          { name: "🧀", color: c("cheese"), h: 12, shape: "slice" },
+        ],
+      },
+      { kind: "bake", text: "Peci lazanje u rerni", items: ["lazanje"] },
+      { kind: "cut", text: "Iseci lazanje na kocke", items: [], dough: c("golden"), cuts: 4, pattern: "grid" },
+      { kind: "plate", text: "Posluži lazanje", items: ["lazanje", "lazanje", "🌿", "🧀"] },
     ],
   },
 ];

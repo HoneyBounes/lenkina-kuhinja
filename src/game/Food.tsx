@@ -9,6 +9,11 @@ const labels: Record<string, string> = {
   "🫙": "Tegla sosa",
   "🫒": "Ulje",
   "🫧": "Mehurići",
+  burek: "Burek sa mesom",
+  pops: "Kuglica na štapiću",
+  "cake-ball": "Kuglica od kolača",
+  lazanje: "Lazanje",
+  sheet: "Kora za lazanje",
 };
 
 /** Original drawings are reserved for foods that system emoji depict poorly or omit. */
@@ -42,6 +47,21 @@ export function Item({ v }: { v: string }) {
       break;
     case "brookie":
       art = <><path d="M8 24 L45 14 L58 24 V50 L22 61 L8 51Z" fill="var(--f-choc)" /><path d="M8 24 L45 14 L58 24 L22 36Z" fill="var(--f-dough-dark)" /><path d="M22 36 V61" stroke="var(--ink)" strokeWidth="2" opacity=".4" />{[18, 29, 40, 48].map((x, i) => <ellipse key={x} cx={x} cy={24 + i % 2 * 4} rx="3" ry="2" fill="var(--f-choc)" />)}</>;
+      break;
+    case "burek":
+      art = <><ellipse cx="32" cy="35" rx="29" ry="25" fill="var(--f-golden)" stroke="var(--f-dough-dark)" strokeWidth="3" /><ellipse cx="32" cy="31" rx="25" ry="21" fill="var(--f-dough)" /><path d="M32 31c8-8 17 3 10 10-10 10-28 2-27-11 1-18 28-23 40-10 15 17 1 37-22 38C10 60-2 40 6 22" fill="none" stroke="var(--f-golden)" strokeWidth="5" strokeLinecap="round" /><path d="M17 20l5 3m20-5 5 4M12 39l6 2m26 7 6-3" stroke="var(--paper)" strokeWidth="2" strokeLinecap="round" opacity=".65" /></>;
+      break;
+    case "pops":
+      art = <><path d="M32 35v25" stroke="var(--wood)" strokeWidth="5" strokeLinecap="round" /><circle cx="32" cy="25" r="20" fill="var(--f-choc)" stroke="var(--f-dough-dark)" strokeWidth="2" /><path d="M14 22c5-9 10 7 16 0s11 7 19-1" fill="none" stroke="var(--f-icing-pink)" strokeWidth="5" strokeLinecap="round" /><path d="M23 12l3 3m12-1-3 3M20 31l4-1m15 4 3-3" stroke="var(--f-icing-white)" strokeWidth="2.5" strokeLinecap="round" /><circle cx="31" cy="34" r="1.8" fill="var(--f-cheese)" /></>;
+      break;
+    case "cake-ball":
+      art = <><circle cx="32" cy="33" r="24" fill="var(--f-choc)" stroke="var(--f-dough-dark)" strokeWidth="3" /><path d="M18 24q7-11 17-9" fill="none" stroke="var(--f-dough-dark)" strokeWidth="4" strokeLinecap="round" opacity=".65" />{[[22, 37], [39, 26], [42, 43], [29, 49]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill="var(--f-dough-dark)" opacity=".55" />)}</>;
+      break;
+    case "lazanje":
+      art = <><path d="M8 24 42 12 57 22 23 35Z" fill="var(--f-cheese)" /><path d="M8 24v27l15 11V35Z" fill="var(--f-dough-dark)" /><path d="M23 35 57 22v27L23 62Z" fill="var(--f-sauce)" /><path d="M8 31l15 10 34-13M8 40l15 10 34-13M8 49l15 10 34-13" fill="none" stroke="var(--f-dough)" strokeWidth="5" /><path d="M8 36l15 10 34-13M8 45l15 10 34-13" fill="none" stroke="var(--f-cream)" strokeWidth="3" /><path d="M17 24l8-3m8 2 8-3m-18 8 7-3" stroke="var(--f-sauce)" strokeWidth="3" strokeLinecap="round" /><path d="M38 17q4-7 8-3-1 5-8 3" fill="var(--f-lettuce)" /></>;
+      break;
+    case "sheet":
+      art = <path d="M8 15q6-5 12 0t12 0 12 0 12 0v36q-6 5-12 0t-12 0-12 0-12 0Z" fill="var(--f-dough)" stroke="var(--f-golden)" strokeWidth="3" />;
       break;
     default:
       return <>{v}</>;

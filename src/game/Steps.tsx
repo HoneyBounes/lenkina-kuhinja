@@ -188,6 +188,18 @@ function Stir({ step, onDone }: P<"stir">) {
 }
 
 /* ---------- POUR ---------- */
+function PourContainer({ source }: { source: string }) {
+  if (source !== "💧" && source !== "🥛") return <Item v={source} />;
+  const water = source === "💧";
+  return <svg role="img" aria-label={water ? "Flaša vode" : "Flaša mleka"} viewBox="0 0 64 64" width="1em" height="1em" className="inline-block align-middle">
+    <rect x="25" y="3" width="14" height="8" rx="3" fill={water ? "var(--water)" : "var(--bowl-rim)"} />
+    <path d="M27 11h10v8l10 11v25q0 5-5 5H22q-5 0-5-5V30l10-11Z" fill="var(--paper)" stroke={water ? "var(--water)" : "var(--steel-dark)"} strokeWidth="2" />
+    <path d="M19 34h26v21q0 3-3 3H22q-3 0-3-3Z" fill={water ? "var(--f-water)" : "var(--f-milk)"} opacity={water ? ".65" : "1"} />
+    <rect x="20" y="35" width="24" height="13" rx="4" fill={water ? "var(--paper)" : "var(--water)"} opacity=".9" />
+    <path d={water ? "M32 37c-4 5-4 8 0 8s4-3 0-8Z" : "M26 41q6-7 12 0-6 7-12 0Z"} fill={water ? "var(--water)" : "var(--paper)"} />
+    <path d="M22 27v24" stroke="var(--paper)" strokeWidth="3" strokeLinecap="round" opacity=".65" />
+  </svg>;
+}
 function Pour({ step, onDone }: P<"pour">) {
   const ref = useRef<HTMLDivElement>(null); const [lvl, setLvl] = useState(0); const [hold, setHold] = useState(false); const [ok, setOk] = useState(false);
   const lo = 55, hi = 80; useDoneOnce(ok, onDone);
@@ -195,7 +207,9 @@ function Pour({ step, onDone }: P<"pour">) {
     const delay = setTimeout(() => { t = setInterval(() => setLvl((v) => { const n = Math.min(hi, v + 0.5); if (n >= hi) { setOk(true); setHold(false); } return n; }), 16); }, 280);
     return () => { clearTimeout(delay); if (t) clearInterval(t); stopSizzle(); }; }, [hold, ok]);
   const dims = step.vessel === "pan" ? { w: 260, h: 70, r: "0 0 60px 60px" } : step.vessel === "pot" ? { w: 200, h: 170, r: "0 0 26px 26px" } : { w: 250, h: 130, r: "0 0 130px 130px" };
-  const surfaceY = H - 60 - (dims.h * lvl) / 100; const spout = { x: 150, y: 128 };
+  const surfaceY = H - 60 - (dims.h * lvl) / 100;
+  // Matches the tilted container's neck, so the stream starts at its opening rather than mid-air.
+  const spout = step.source === "🫙" ? { x: 131, y: 50 } : { x: 125, y: 53 };
   return <Stage stageRef={ref}>
     <div className="absolute bottom-14 left-1/2 -translate-x-1/2 overflow-hidden border-[10px] border-t-0 border-steel-dark bg-card/70" style={{ width: dims.w, height: dims.h, borderRadius: dims.r }}>
       <div className="absolute inset-x-0 bottom-0" style={{ background: step.liquid, height: `${lvl}%`, transition: "height 120ms linear" }}>
@@ -203,14 +217,14 @@ function Pour({ step, onDone }: P<"pour">) {
       </div>
     </div>
     {step.vessel === "pan" && <div className="absolute bottom-[110px] right-0 h-5 w-14 rounded-full bg-pan-rim" />}
-    <AnimatePresence>{hold && <motion.div key="stream" initial={{ scaleY: 0, opacity: 0.6 }} animate={{ scaleY: 1, opacity: 1 }} exit={{ scaleY: 0, opacity: 0, originY: 1 }} transition={{ delay: 0.25, duration: 0.25, ease: "easeOut" }}
+    <AnimatePresence>{hold && <motion.div data-pour-stream key="stream" initial={{ scaleY: 0, opacity: 0.6 }} animate={{ scaleY: 1, opacity: 1 }} exit={{ scaleY: 0, opacity: 0, originY: 1 }} transition={{ delay: 0.25, duration: 0.25, ease: "easeOut" }}
       className="absolute origin-top rounded-b-full" style={{ left: spout.x - 4, top: spout.y, width: 8, height: Math.max(10, surfaceY - spout.y), background: `linear-gradient(90deg, ${step.liquid}, color-mix(in oklab, ${step.liquid} 70%, var(--paper)), ${step.liquid})` }} />}</AnimatePresence>
     {hold && [0, 1, 2].map((k) => <motion.span key={k} className="pointer-events-none absolute h-3 w-8 rounded-full border-2" style={{ left: spout.x - 16, top: surfaceY - 6, borderColor: step.liquid }} animate={{ scale: [0.4, 1.8], opacity: [0.9, 0] }} transition={{ repeat: Infinity, duration: 0.9, delay: 0.3 + k * 0.3, ease: "easeOut" }} />)}
-    <motion.div role="button" tabIndex={0} aria-label="Sipaj" className="absolute z-20 cursor-pointer touch-none select-none bg-transparent p-0 text-[96px] leading-none" style={{ left: 156, top: 30, originX: 0.15, originY: 0.25 }}
+    <motion.div role="button" tabIndex={0} aria-label="Sipaj" data-pour-source={step.source} className="absolute z-20 cursor-pointer touch-none select-none bg-transparent p-0 text-[96px] leading-none" style={{ left: 156, top: 30, originX: 0.15, originY: 0.25 }}
       animate={{ rotate: hold ? -118 : 0, x: hold ? -14 : 0, y: hold ? 20 : 0 }} transition={{ type: "spring", stiffness: 90, damping: 16 }}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); if (!ok) setHold(true); }} onPointerUp={() => { setHold(false); if (lvl >= lo) setOk(true); }} onPointerCancel={() => setHold(false)}
       onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && !ok) { e.preventDefault(); setHold(true); } }}
-      onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { setHold(false); if (lvl >= lo) setOk(true); } }}><Item v={step.source} /></motion.div>
+      onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") { setHold(false); if (lvl >= lo) setOk(true); } }}><PourContainer source={step.source} /></motion.div>
     <Hint show={lvl === 0 && !hold} anim={{ scale: [1, 0.8, 1] }} x={210} y={100} />
     <p className="absolute inset-x-0 bottom-1 text-center text-xs font-extrabold text-muted-foreground">{ok ? "Taman koliko treba!" : lvl === 0 ? "Drži flašicu da sipaš" : lvl < lo ? "Još malo…" : "Dovoljno je, pusti!"}</p>
   </Stage>;
@@ -402,9 +416,9 @@ function Assemble({ step, onDone }: P<"assemble">) {
     <motion.div key={wrong} animate={wrong ? { x: [0, -10, 10, -6, 0] } : {}} className="absolute inset-x-0 flex flex-col-reverse items-center" style={{ bottom: H - 268 }}>
       {step.layers.slice(0, n).map((l, i) => <motion.div key={i} initial={{ y: -220, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", damping: 11 }} style={{ marginBottom: i ? -4 : 0 }}><LayerView l={l} /></motion.div>)}
     </motion.div>
-    {n === step.layers.length && <motion.div className="absolute inset-0 flex items-start justify-center pt-4 text-4xl" initial={{ scale: 0 }} animate={{ scale: 1 }}><Item v="✨" /><Item v="🍔" /><Item v="✨" /></motion.div>}
-    {n < step.layers.length && <div className="absolute inset-x-0 top-1 text-center text-sm font-extrabold text-muted-foreground">Sledeće: <span className="text-2xl">{step.layers[n]?.name}</span></div>}
-    <Shelf>{order.filter((i) => i >= n).map((i) => <DragChip key={i} tag={i} pulse={i === n} onDrop={(x, y) => drop(i, x, y)}>{step.layers[i]?.name}</DragChip>)}</Shelf>
+    {n === step.layers.length && <motion.div className="absolute inset-0 flex items-start justify-center pt-4 text-4xl" initial={{ scale: 0 }} animate={{ scale: 1 }}><Item v="✨" /><Item v={step.icon ?? "🍔"} /><Item v="✨" /></motion.div>}
+    {n < step.layers.length && <div className="absolute inset-x-0 top-1 text-center text-sm font-extrabold text-muted-foreground">Sledeće: <span className="text-2xl"><Item v={step.layers[n]?.name ?? ""} /></span></div>}
+    <Shelf>{order.filter((i) => i >= n).map((i) => <DragChip key={i} tag={i} pulse={i === n} onDrop={(x, y) => drop(i, x, y)}><Item v={step.layers[i]?.name ?? ""} /></DragChip>)}</Shelf>
   </Stage>;
 }
 
@@ -456,7 +470,7 @@ function Decorate({ step, onDone }: P<"decorate">) {
   return <Stage stageRef={ref}>
     <div className="absolute inset-0" onPointerDown={(e) => { ref.current?.setPointerCapture(e.pointerId); setDown(true); place(rel(e, ref)); }} onPointerMove={(e) => down && place(rel(e, ref))} onPointerUp={() => setDown(false)}>
       <div className="absolute inset-x-2 top-12 h-[280px] rounded-2xl border-8 border-steel-dark bg-steel" />
-      {cs.map((c, i) => <span key={i} className="absolute text-[100px] leading-none" style={{ left: c.x - 55, top: c.y - 55, filter: "sepia(.6) saturate(1.4) brightness(.95)" }}>{step.cookies[i]}</span>)}
+      {cs.map((c, i) => <span key={i} className="absolute text-[100px] leading-none" style={{ left: c.x - 55, top: c.y - 55, filter: "sepia(.6) saturate(1.4) brightness(.95)" }}><Item v={step.cookies[i] ?? ""} /></span>)}
       {marks.map((m, i) => { const tp = t[m.t]; if (!tp) return null; return <motion.span key={i} className="pointer-events-none absolute" initial={{ scale: 0 }} animate={{ scale: 1 }} style={{ left: m.x - 9, top: m.y - 9, rotate: m.r }}>
         {tp.e ? <span className="text-lg">{tp.e}</span> : <span className="block h-[18px] w-[18px] rounded-full shadow-sm" style={{ background: tp.color }} />}</motion.span>; })}
     </div>

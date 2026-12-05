@@ -9,7 +9,7 @@ describe("Food artwork", () => {
     expect(container.querySelector("svg")).toBeNull();
   });
 
-  it.each(["noodles", "pasta", "🍝", "mozzarella", "brookie", "🫒", "🫙", "🫧"])("keeps the original drawing for %s", (value) => {
+  it.each(["noodles", "pasta", "🍝", "mozzarella", "brookie", "🫒", "🫙", "🫧", "burek", "pops", "cake-ball", "lazanje", "sheet"])("keeps the original drawing for %s", (value) => {
     const { container } = render(<Item v={value} />);
     expect(container.querySelector("svg")).not.toBeNull();
   });

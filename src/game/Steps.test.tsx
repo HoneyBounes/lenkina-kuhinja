@@ -12,9 +12,9 @@ describe("Pouring gestures", () => {
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-  it("keeps pouring while the tilted bottle moves away from the pointer", async () => {
+  it.each(["🫒", "🫙", "💧", "🥛"])("keeps pouring from %s while the tilted container moves away from the pointer", async (source) => {
     const done = vi.fn();
-    const { getByRole } = render(<StepView step={{ kind: "pour", text: "Sipaj ulje", source: "🫒", liquid: "var(--oil)", vessel: "pan" }} onDone={done} />);
+    const { getByRole } = render(<StepView step={{ kind: "pour", text: "Sipaj tečnost", source, liquid: "var(--oil)", vessel: "pan" }} onDone={done} />);
     const bottle = getByRole("button", { name: "Sipaj" });
     fireEvent.pointerDown(bottle, { pointerId: 1 });
     fireEvent.pointerLeave(bottle, { pointerId: 1 });

@@ -4,3 +4,10 @@
 - [x] Add chopping sparkles, gentle cooking steam, and serving hearts.
 - [x] Add subtle vibration for chopping, rolling, and flipping on supported phones.
 - [x] Test the changed gestures and serving presentation, then save all changes.
+
+# New recipes and pouring
+- [x] Make water, milk, oil, and sauce flow from the correct container opening.
+- [x] Add a complete meat burek recipe with a two-action choice stage.
+- [x] Add a complete cake-pop recipe with shaping and decorating.
+- [x] Add a complete lasagna recipe with layered assembly and baking.
+- [x] Update progress for eleven recipes and test the new flows.
