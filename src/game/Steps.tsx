@@ -206,11 +206,12 @@ function Pour({ step, onDone }: P<"pour">) {
   useEffect(() => { if (!hold || ok) { stopSizzle(); return; } startSizzle("pour"); let t: ReturnType<typeof setInterval> | undefined;
     const delay = setTimeout(() => { t = setInterval(() => setLvl((v) => { const n = Math.min(hi, v + 0.5); if (n >= hi) { setOk(true); setHold(false); } return n; }), 16); }, 280);
     return () => { clearTimeout(delay); if (t) clearInterval(t); stopSizzle(); }; }, [hold, ok]);
-  const dims = step.vessel === "pan" ? { w: 260, h: 70, r: "0 0 60px 60px" } : step.vessel === "pot" ? { w: 200, h: 170, r: "0 0 26px 26px" } : { w: 250, h: 130, r: "0 0 130px 130px" };
+  const dims = step.vessel === "mug" ? { w: 170, h: 150, r: "0 0 36px 36px" } : step.vessel === "pan" ? { w: 260, h: 70, r: "0 0 60px 60px" } : step.vessel === "pot" ? { w: 200, h: 170, r: "0 0 26px 26px" } : { w: 250, h: 130, r: "0 0 130px 130px" };
   const surfaceY = H - 60 - (dims.h * lvl) / 100;
   // Matches the tilted container's neck, so the stream starts at its opening rather than mid-air.
   const spout = step.source === "🫙" ? { x: 131, y: 50 } : { x: 125, y: 53 };
   return <Stage stageRef={ref}>
+    {step.vessel === "mug" && <div className="absolute bottom-24 right-8 h-20 w-16 rounded-r-full border-[10px] border-bowl-rim" />}
     <div className="absolute bottom-14 left-1/2 -translate-x-1/2 overflow-hidden border-[10px] border-t-0 border-steel-dark bg-card/70" style={{ width: dims.w, height: dims.h, borderRadius: dims.r }}>
       <div className="absolute inset-x-0 bottom-0" style={{ background: step.liquid, height: `${lvl}%`, transition: "height 120ms linear" }}>
         <motion.div className="absolute -top-1 inset-x-0 h-2 rounded-full bg-card/50" animate={hold ? { scaleX: [0.92, 1, 0.92], y: [0, -1, 0] } : { scaleX: 1 }} transition={{ repeat: Infinity, duration: 0.6, ease: "easeInOut" }} />
@@ -354,7 +355,9 @@ function Bake({ step, onDone }: P<"bake">) {
   const ref = useRef<HTMLDivElement>(null); const knobRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState(0); const [knob, setKnob] = useState(0); const [p, setP] = useState(0); const lastA = useRef<number | null>(null);
   const KN = 220;
-  useEffect(() => { if (phase !== 2) return; startSizzle("bake"); const t = setInterval(() => setP((v) => { const n = v + 1.4; if (n >= 100) { setPhase(3); sfx2.ding(); } return Math.min(100, n); }), 100); return () => { clearInterval(t); stopSizzle(); }; }, [phase]);
+  useEffect(() => { if (phase !== 2) return; startSizzle("bake"); const t = setInterval(() => setP((v) => Math.min(100, v + 1.4)), 100); return () => { clearInterval(t); stopSizzle(); }; }, [phase]);
+  useEffect(() => { if (phase === 2 && p >= 100) setPhase(3); }, [phase, p]);
+  useEffect(() => { if (phase === 3) sfx2.ding(); }, [phase]);
   useDoneOnce(phase === 4, onDone, 900);
   const f = p / 100;
   const tray = (scale = 1) => <div className="flex flex-wrap items-center justify-center gap-1 rounded-xl border-4 border-steel-dark bg-steel p-2" style={{ width: 170 * scale }}>

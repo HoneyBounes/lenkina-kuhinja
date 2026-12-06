@@ -14,12 +14,16 @@ const labels: Record<string, string> = {
   "cake-ball": "Kuglica od kolača",
   lazanje: "Lazanje",
   sheet: "Kora za lazanje",
+  "hot-chocolate": "Vruća čokolada",
 };
 
 /** Original drawings are reserved for foods that system emoji depict poorly or omit. */
 export function Item({ v }: { v: string }) {
   let art: ReactNode;
   switch (v) {
+    case "hot-chocolate":
+      art = <><path d="M46 25h5c13 0 13 22 0 22h-5" fill="none" stroke="var(--bowl-rim)" strokeWidth="6" /><path d="M8 23h40v26q0 10-20 10T8 49Z" fill="var(--bowl-rim)" /><ellipse cx="28" cy="23" rx="20" ry="8" fill="var(--paper)" /><ellipse cx="28" cy="23" rx="16" ry="5" fill="var(--f-choc)" /><path d="M22 21c-6-7-12 1 6 9 18-8 12-16 6-9q-6-5-12 0Z" fill="var(--f-icing-pink)" /><path d="M18 14q-5-5 0-10m18 10q-5-5 0-10" stroke="var(--paper)" strokeWidth="2" fill="none" strokeLinecap="round" /></>;
+      break;
     case "noodles":
     case "pasta":
     case "🍝":

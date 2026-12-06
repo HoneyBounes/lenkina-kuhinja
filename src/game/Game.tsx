@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { RECIPES, STEP_ICON, type Recipe } from "./recipes";
+import { RECIPES, STEP_ICON, isRecipeUnlocked, type Recipe } from "./recipes";
 import { Chef, Boyfriend } from "./Characters";
 import { Item } from "./Food";
 import { Button } from "@/components/ui/button";
 import { StepView } from "./Steps";
+import { ServingReaction } from "./ServingReaction";
 import { loadMedals, saveMedal } from "./progress";
 import { loadMuted, setMuted, sfx, stopSizzle, loadMusic, setMusic } from "./audio";
 
@@ -37,7 +38,7 @@ export function Game() {
         className={`absolute right-3 top-16 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-card text-xl shadow ${music ? "" : "opacity-50"}`}><Item v="🎵" /></Button>
       <AnimatePresence mode="wait">
         <motion.div key={screen.s + (screen.s === "cook" ? screen.r.id : "")} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="flex flex-1 flex-col">
-          {screen.s === "menu" && (() => { const next = RECIPES.find((r) => !medals.includes(r.id)) ?? RECIPES[0]; if (!next) return null; return (
+          {screen.s === "menu" && (() => { const next = RECIPES.find((r) => !medals.includes(r.id) && isRecipeUnlocked(r, medals)) ?? RECIPES[0]; if (!next) return null; return (
             <div className="flex flex-1 flex-col items-center justify-center gap-5 px-7 py-10">
               <motion.h1 initial={{ scale: 0.6, rotate: -4 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", bounce: 0.5 }} className="text-center font-display text-5xl font-extrabold leading-none text-primary drop-shadow-[0_4px_0_var(--card)]">Lenkina<br />kuhinja</motion.h1>
               <div className="relative flex items-end gap-1 rounded-[3rem] bg-card/70 px-6 pb-3 pt-6 shadow-inner">
@@ -47,7 +48,7 @@ export function Game() {
               </div>
               <div className="w-full rounded-3xl bg-card p-4 shadow-[0_5px_0_var(--border)]">
                 <div className="mb-2 flex justify-between text-sm font-bold"><span className="flex items-center gap-1"><Item v="🏅" /> Medalje</span><span>{medals.length}/{RECIPES.length}</span></div>
-                <div className="flex gap-1">{RECIPES.map((r) => <div key={r.id} className={`flex h-9 flex-1 items-center justify-center rounded-xl text-lg transition ${medals.includes(r.id) ? "bg-success/30" : "bg-muted grayscale opacity-50"}`}><Item v={r.emoji} /></div>)}</div>
+                <div className="grid grid-cols-7 gap-1">{RECIPES.map((r) => <div key={r.id} className={`flex h-9 items-center justify-center rounded-xl text-lg transition ${medals.includes(r.id) ? "bg-success/30" : "bg-muted grayscale opacity-50"}`}><Item v={isRecipeUnlocked(r, medals) ? r.emoji : "🔒"} /></div>)}</div>
                 {!all && <p className="mt-3 text-center text-sm text-muted-foreground">Sledeće: <b className="text-foreground"><Item v={next.emoji} /> {next.name}</b> · {next.steps.length} koraka</p>}
               </div>
               <div className="flex w-full flex-col gap-3">
@@ -64,13 +65,13 @@ export function Game() {
               <p className="mb-4 text-muted-foreground"><Item v="🏅" /> {medals.length}/{RECIPES.length} medalja</p>
               <div className="grid grid-cols-2 gap-3">
                 {RECIPES.map((r, i) => (
-                  <Button variant="ghost" size="game" key={r.id} onClick={() => { sfx.tap(); setScreen({ s: "cook", r }); }} className="relative rounded-3xl bg-card p-4 block text-left [&_svg]:size-[1em] shadow-[0_5px_0_var(--border)] active:translate-y-1">
+                  <Button variant="ghost" size="game" key={r.id} disabled={!isRecipeUnlocked(r, medals)} onClick={() => { if (!isRecipeUnlocked(r, medals)) return; sfx.tap(); setScreen({ s: "cook", r }); }} className="relative rounded-3xl bg-card p-4 block text-left [&_svg]:size-[1em] shadow-[0_5px_0_var(--border)] active:translate-y-1">
                     {medals.includes(r.id) && <span className="absolute right-2 top-2 text-2xl"><Item v="🏅" /></span>}
-                    <div className="text-5xl"><Item v={r.emoji} /></div>
+                    <div className="text-5xl"><Item v={isRecipeUnlocked(r, medals) ? r.emoji : "🔒"} /></div>
                     <div className="mt-2 text-xs font-bold text-muted-foreground">Recept {i + 1}</div>
-                    <div className="font-display font-extrabold leading-tight">{r.name}</div>
-                    <div className="mt-1 text-xs text-muted-foreground">{r.desc}</div>
-                    <div className="mt-2 flex flex-wrap gap-0.5 text-xs">{[...new Set(r.steps.map((st) => STEP_ICON[st.kind]))].map((ic) => <span key={ic}><Item v={ic} /></span>)}</div>
+                    <div className="font-display font-extrabold leading-tight">{isRecipeUnlocked(r, medals) ? r.name : "Tajni recept"}</div>
+                    <div className="mt-1 text-xs text-muted-foreground">{isRecipeUnlocked(r, medals) ? r.desc : "Iznenađenje posle 12 medalja"}</div>
+                    {isRecipeUnlocked(r, medals) && <div className="mt-2 flex flex-wrap gap-0.5 text-xs">{[...new Set(r.steps.map((st) => STEP_ICON[st.kind]))].map((ic) => <span key={ic}><Item v={ic} /></span>)}</div>}
                   </Button>
                 ))}
               </div>
@@ -78,7 +79,7 @@ export function Game() {
           )}
           {screen.s === "cook" && <Cook recipe={screen.r} onExit={() => { stopSizzle(); setScreen({ s: "menu" }); }}
             onWin={(id) => setMedals(saveMedal(id))} hasMedal={medals.includes(screen.r.id)} medalsCount={medals.length}
-            onNext={(m) => { const ms = m; if (ms.length >= RECIPES.length) return setScreen({ s: "final" }); const n = RECIPES.find((r) => !ms.includes(r.id)); setScreen(n ? { s: "cook", r: n } : { s: "book" }); }} medals={medals} />}
+            onNext={(m) => { const ms = m; if (ms.length >= RECIPES.length) return setScreen({ s: "final" }); const n = RECIPES.find((r) => !ms.includes(r.id) && isRecipeUnlocked(r, ms)); setScreen(n ? { s: "cook", r: n } : { s: "book" }); }} medals={medals} />}
           {screen.s === "final" && (
             <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 py-10 text-center">
               {Array.from({ length: 14 }).map((_, i) => <motion.span key={i} className="pointer-events-none absolute text-2xl" style={{ left: `${(i * 41) % 95}%` }} initial={{ y: 900 }} animate={{ y: -100 }} transition={{ repeat: Infinity, duration: 5 + (i % 4), delay: i * 0.4 }}><Item v="❤" /></motion.span>)}
@@ -114,15 +115,15 @@ function Cook({ recipe, onExit, onWin, onNext, medals }: { recipe: Recipe; onExi
       {!finished && step ? (
         <div className="flex flex-1 flex-col items-center">
           <motion.div key={i} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="my-4 flex items-center gap-2 rounded-3xl bg-card px-4 py-3 shadow">
-            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-secondary"><div className="-mt-1"><Chef size={56} /></div></div>
+            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-secondary"><div className="-mt-1">{recipe.chef === "boyfriend" ? <Boyfriend size={56} /> : <Chef size={56} />}</div></div>
             <div><div className="text-xs font-bold text-muted-foreground">Korak {i + 1} od {total}</div><div className="font-display text-lg font-extrabold leading-tight">{step.text}</div></div>
           </motion.div>
           <div className="flex w-full min-w-0 flex-1 items-center justify-center"><StepView key={i} step={step} onDone={next} /></div>
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <div className="relative flex items-end px-14">
-            <Boyfriend size={150} love />
+          <div className="relative flex w-full max-w-xs items-end">
+            <ServingReaction recipeId={recipe.id} forChef={recipe.chef === "boyfriend"} />
             <div className="pointer-events-none absolute inset-0" aria-hidden="true">
               {Array.from({ length: 6 }).map((_, k) => <motion.span key={k} className="absolute text-2xl" style={{ left: `${8 + k * 17}%`, top: `${12 + (k % 3) * 18}%` }}
                 initial={{ opacity: 0, y: 25, scale: 0.4 }} animate={{ opacity: [0, 1, 0], y: -65, scale: [0.4, 1.15, 0.8], rotate: k % 2 ? 12 : -12 }}

@@ -30,6 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Game architecture
+- Gate secret recipes through the shared recipe-unlock predicate in both navigation and the recipe book; original recipes remain accessible without medals.
+- Keep tasting animations and their cancellable sound timers in ServingReaction; this prevents delayed sounds after leaving the completed dish.
 - Keep recipe choices as nested `multi` tasks with independent completion state; this allows either preparation order without skipping required actions.
 - Keep original food drawings in the shared `Food` renderer, using CSS color tokens; this avoids platform-dependent emoji for important food visuals.
 - Scale the fixed-format cooking stage and normalize pointer coordinates to its logical dimensions; this keeps gestures accurate on narrow phones.

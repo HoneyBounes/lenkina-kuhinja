@@ -19,7 +19,7 @@ export type Step =
       rounds: number;
       tool?: string;
     }
-  | { kind: "pour"; text: string; source: string; liquid: string; vessel: "bowl" | "pan" | "pot" }
+  | { kind: "pour"; text: string; source: string; liquid: string; vessel: "bowl" | "pan" | "pot" | "mug" }
   | { kind: "roll"; text: string; dough: string; shape: "circle" | "rect" }
   | { kind: "knead"; text: string; dough: string; presses: number }
   | { kind: "season"; text: string; shaker: string; grain: string; base: string[]; count: number }
@@ -53,6 +53,8 @@ export type Recipe = {
   desc: string;
   steps: Step[];
   dish: string[];
+  secret?: boolean;
+  chef?: "boyfriend";
 };
 
 export const STEP_ICON: Record<Step["kind"], string> = {
@@ -84,7 +86,12 @@ const burger: Layer[] = [
   { name: "🧅", color: c("onion"), h: 10, shape: "flat" },
   { name: "🥫", color: c("sauce"), h: 8, shape: "sauce" },
   { name: "🍞", color: c("bun"), h: 50, shape: "bunTop" },
+
 ];
+
+export function isRecipeUnlocked(recipe: Recipe, medals: string[]): boolean {
+  return !recipe.secret || RECIPES.filter((r) => !r.secret).every((r) => medals.includes(r.id));
+}
 
 export const RECIPES: Recipe[] = [
   {
@@ -724,6 +731,50 @@ export const RECIPES: Recipe[] = [
       { kind: "bake", text: "Peci lazanje u rerni", items: ["lazanje"] },
       { kind: "cut", text: "Iseci lazanje na kocke", items: [], dough: c("golden"), cuts: 4, pattern: "grid" },
       { kind: "plate", text: "Posluži lazanje", items: ["lazanje", "lazanje", "🌿", "🧀"] },
+    ],
+  },
+  {
+    id: "palacinke",
+    name: "Domaće palačinke",
+    emoji: "🥞",
+    desc: "Slatko iznenađenje za dvoje",
+    dish: ["🥞", "🍓", "🍫"],
+    steps: [
+      { kind: "pour", text: "Sipaj mleko u činiju", source: "🥛", liquid: c("milk"), vessel: "bowl" },
+      { kind: "add", text: "Dodaj brašno, jaja i šećer", vessel: "bowl", items: ["🌾", "🌾", "🥚", "🥚", "🍬"], fill: c("milk") },
+      { kind: "stir", text: "Umuti glatku smesu za palačinke", vessel: "bowl", items: ["🌾", "🥚", "🍬"], from: c("milk"), to: c("batter"), rounds: 4 },
+      { kind: "pour", text: "Dodaj malo ulja u tiganj", source: "🫒", liquid: c("oil"), vessel: "pan" },
+      { kind: "fry", text: "Ispeci palačinke sa obe strane", vessel: "pan", item: "🥞", count: 3, flip: true },
+      { kind: "multi", text: "Pripremi slatki fil, ti biraš redosled", tasks: [
+        { kind: "cut", text: "Iseckaj jagode", items: ["🍓", "🍓"], cuts: 4 },
+        { kind: "stir", text: "Otopi čokoladu sa puterom", vessel: "pot", items: ["🍫", "🍫", "🧈"], from: c("choc"), to: c("choc"), rounds: 3 },
+      ] },
+      { kind: "spread", text: "Premaži palačinku čokoladom", base: c("golden"), sauce: c("choc") },
+      { kind: "plate", text: "Rasporedi jagode po palačinki", items: ["🍓", "🍓", "🍓"], base: "tortilla", baseColor: c("golden") },
+      { kind: "fold", text: "Zarolaj punjenu palačinku", base: c("golden"), fill: ["🍓", "🍫"], folds: 3 },
+      { kind: "plate", text: "Posluži slatko iznenađenje", items: ["🥞", "🥞", "🍓", "🍫"] },
+    ],
+  },
+  {
+    id: "vruca-cokolada",
+    name: "Vruća čokolada",
+    emoji: "hot-chocolate",
+    desc: "Ovog puta on sprema nešto slatko za tebe",
+    secret: true,
+    chef: "boyfriend",
+    dish: ["hot-chocolate", "hot-chocolate", "❤️"],
+    steps: [
+      { kind: "pour", text: "Sipaj mleko u šerpu", source: "🥛", liquid: c("milk"), vessel: "pot" },
+      { kind: "stir", text: "Polako zagrej mleko mešanjem", vessel: "pot", items: ["🥛"], from: c("milk"), to: c("cream"), rounds: 3 },
+      { kind: "add", text: "Dodaj čokoladu i šećer", vessel: "pot", items: ["🍫", "🍫", "🍫", "🍬"], fill: c("milk") },
+      { kind: "stir", text: "Mešaj dok se čokolada ne otopi", vessel: "pot", items: ["🍫", "🍫", "🍬"], from: c("milk"), to: c("choc"), rounds: 4 },
+      { kind: "multi", text: "Pripremi slatke dodatke", tasks: [
+        { kind: "stir", text: "Umuti kremasti šlag", vessel: "bowl", items: ["🥛", "🍬"], from: c("milk"), to: c("icing-white"), rounds: 3 },
+        { kind: "cut", text: "Iseckaj čokoladu za posipanje", items: ["🍫"], cuts: 5 },
+      ] },
+      { kind: "pour", text: "Sipaj toplu čokoladu u šolju", source: "hot-chocolate", liquid: c("choc"), vessel: "mug" },
+      { kind: "decorate", text: "Dodaj šlag, čokoladu i srca", cookies: ["hot-chocolate", "hot-chocolate"], toppings: [{ color: c("icing-white") }, { e: "❤️" }, { e: "🍫" }], count: 12 },
+      { kind: "plate", text: "Posluži čokoladu za dvoje", items: ["hot-chocolate", "hot-chocolate", "🍪", "❤️"] },
     ],
   },
 ];

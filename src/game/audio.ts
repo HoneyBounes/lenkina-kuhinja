@@ -30,6 +30,17 @@ export function startSizzle(kind: "fry" | "boil" | "bake" | "deep" | "pour") {
   if (muted || sizzle) return; const a = ac(); const len = a.sampleRate * 2;
   const b = a.createBuffer(1, len, a.sampleRate); const d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < (kind === "boil" ? 0.02 : kind === "pour" ? 0.6 : 0.3) ? 1 : 0.15);
+  if (kind === "boil") {
+    // Rounded, irregular bubble pops over a quiet watery bed.
+    for (let bubble = 0; bubble < 18; bubble++) {
+      const start = Math.floor(Math.random() * (len - a.sampleRate * 0.12));
+      const duration = Math.floor(a.sampleRate * (0.035 + Math.random() * 0.07));
+      for (let j = 0; j < duration; j++) {
+        const envelope = Math.sin(Math.PI * j / duration) ** 2;
+        d[start + j] = (d[start + j] ?? 0) * 0.2 + Math.sin(j / a.sampleRate * Math.PI * 2 * (260 + 180 * j / duration)) * envelope * 0.65;
+      }
+    }
+  }
   const s = a.createBufferSource(); s.buffer = b; s.loop = true; const f = a.createBiquadFilter();
   f.type = kind === "boil" || kind === "bake" || kind === "pour" ? "lowpass" : "highpass"; f.frequency.value = kind === "pour" ? 1200 : kind === "boil" ? 600 : kind === "bake" ? 300 : 3000;
   const g = a.createGain(); g.gain.value = kind === "deep" ? 0.25 : 0.15; s.connect(f).connect(g).connect(a.destination); s.start(); sizzle = { s, g };
@@ -41,6 +52,7 @@ export const sfx2 = {
   shake: () => noise(0.07, 6000, 0.12),
   flip: () => { tone(400, 0.08, "triangle", 0.15); tone(700, 0.1, "triangle", 0.12, 0.06); },
   ding: () => { tone(1320, 0.6, "sine", 0.2); tone(1760, 0.6, "sine", 0.12, 0.05); },
+  crunch: () => { noise(0.11, 3400, 0.09); tone(140, 0.07, "triangle", 0.04); },
   click: () => tone(1200, 0.03, "square", 0.06),
   splat: () => { noise(0.1, 700, 0.25); tone(160, 0.1, "sine", 0.15); },
   wrong: () => tone(200, 0.15, "sawtooth", 0.08),
@@ -51,7 +63,7 @@ let musicStep = 0;
 const CHORDS = [[262, 330, 392, 494], [220, 262, 330, 392], [175, 220, 262, 330], [196, 247, 294, 349]];
 const MELODY = [659, 0, 587, 523, 0, 494, 523, 0, 440, 0, 494, 523, 587, 0, 523, 0];
 function musicTick() {
-  const c = CHORDS[Math.floor(musicStep / 8) % CHORDS.length] ?? CHORDS[0]!;
+  const c = CHORDS[Math.floor(musicStep / 8) % CHORDS.length] ?? [262, 330, 392, 494];
   if (musicStep % 8 === 0) c.forEach((f, i) => tone(f, 2.6, "sine", 0.035, i * 0.04));
   if (musicStep % 4 === 0) tone((c[0] ?? 262) / 2, 0.9, "triangle", 0.06);
   const m = MELODY[musicStep % MELODY.length] ?? 0;
