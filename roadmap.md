@@ -1,9 +1,9 @@
 # Cooking polish
-- [ ] Add tasting quotes with affectionate blob reactions.
-- [ ] Polish oven chimes, tasting crunches, and boiling sounds.
-- [ ] Add pancakes as a normal twelfth recipe.
-- [ ] Add secret hot chocolate cooked by the boyfriend and test medal unlocking.
-- [ ] Check game copy for em dashes and verify the new flow.
+- [x] Add tasting quotes with affectionate blob reactions.
+- [x] Polish oven chimes, tasting crunches, and boiling sounds.
+- [x] Add pancakes as a normal twelfth recipe.
+- [x] Add secret hot chocolate cooked by the boyfriend and test medal unlocking.
+- [x] Check game copy for em dashes and verify the new flow.
 - [x] Remove the green pouring highlight and verify pouring still advances.
 - [x] Restore system food and knife emojis, keeping only the agreed custom drawings.
 - [x] Add chopping sparkles, gentle cooking steam, and serving hearts.
