@@ -28,8 +28,8 @@ function useDoneOnce(cond: boolean, onDone: () => void, delay = 700) {
 
 function Stage({ stageRef, children, className = "", ...h }: { stageRef: RefObject<HTMLDivElement | null>; children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   const host = useRef<HTMLDivElement>(null); const [scale, setScale] = useState(1);
-  useEffect(() => { const el = host.current; if (!el) return; const observer = new ResizeObserver(() => setScale(el.clientWidth / W)); observer.observe(el); return () => observer.disconnect(); }, []);
-  return <div ref={host} className="relative w-full max-w-[340px]" style={{ aspectRatio: `${W}/${H}` }}><div data-stage ref={stageRef} {...h} className={`relative touch-none select-none ${className}`} style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: "top left" }}>{children}</div></div>;
+  useEffect(() => { const el = host.current; if (!el) return; const observer = new ResizeObserver(() => setScale(Math.min(1, el.clientWidth / W, el.clientHeight / H))); observer.observe(el); return () => observer.disconnect(); }, []);
+  return <div ref={host} className="relative flex h-full min-h-0 w-full flex-1 items-center justify-center"><div data-stage ref={stageRef} {...h} className={`relative touch-none select-none ${className}`} style={{ position: "absolute", width: W, height: H, transform: `scale(${scale})`, transformOrigin: "center" }}>{children}</div></div>;
 }
 function Board({ className = "" }: { className?: string }) {
   return <div className={`absolute inset-x-2 top-16 bottom-16 rounded-[2rem] bg-wood shadow-[inset_0_-12px_0_var(--wood-dark),0_10px_20px_-8px_var(--ink)] ${className}`}>
@@ -537,7 +537,7 @@ function Multi({ step, onDone }: P<"multi">) {
   useDoneOnce(done.length === step.tasks.length, onDone, 300);
   const sub = useCallback(() => { if (cur !== null) setDone((d) => [...d, cur]); setCur(null); }, [cur]);
   if (cur !== null) { const t = step.tasks[cur]; if (!t) return null;
-    return <div className="flex w-full flex-col items-center"><motion.div initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mb-1 rounded-full bg-secondary px-4 py-1 text-sm font-extrabold"><Item v={STEP_ICON[t.kind]} /> {t.text}</motion.div><StepView step={t} onDone={sub} /></div>; }
+    return <div className="flex h-full min-h-0 w-full flex-col items-center"><motion.div initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mb-1 shrink-0 rounded-full bg-secondary px-4 py-1 text-sm font-extrabold"><Item v={STEP_ICON[t.kind]} /> {t.text}</motion.div><StepView step={t} onDone={sub} /></div>; }
   return <Stage stageRef={ref}>
     <div className="absolute inset-x-0 top-4 text-center font-display text-2xl font-extrabold text-primary">Ti biraš šta prvo!</div>
     <div className="absolute inset-x-3 top-20 flex flex-col gap-4">
@@ -575,5 +575,5 @@ function StepBody({ step, onDone }: { step: Step; onDone: () => void }) {
 }
 
 export function StepView({ step, onDone }: { step: Step; onDone: () => void }) {
-  return <div data-step-kind={step.kind} className="flex w-full min-w-0 flex-col items-center"><StepBody step={step} onDone={onDone} /></div>;
+  return <div data-step-kind={step.kind} className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col items-center"><StepBody step={step} onDone={onDone} /></div>;
 }

@@ -1,3 +1,8 @@
+# Phone handoff polish
+- [x] Fit menu, cooking, serving and ending to the visible phone screen.
+- [x] Paginate the recipe book without hiding recipes.
+- [x] Check small phone sizes and real cooking gestures, then save.
+
 # Cooking polish
 - [x] Add tasting quotes with affectionate blob reactions.
 - [x] Polish oven chimes, tasting crunches, and boiling sounds.
